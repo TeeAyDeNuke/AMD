@@ -1,6 +1,6 @@
 # Hợp đồng API
 
-Mọi thay đổi file này phải qua Lead, vì nó ảnh hưởng nhiều service.
+Mọi thay đổi file này phải qua Long, vì nó ảnh hưởng nhiều service.
 
 ## Qua Gateway (client gọi) — `http://localhost:9999`
 
@@ -9,13 +9,13 @@ Mọi thay đổi file này phải qua Lead, vì nó ảnh hưởng nhiều serv
 | GET | `/gateway/surveys` | PollService `/api/surveys` | Không | Có sẵn |
 | GET | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Không | Có sẵn |
 | POST | `/gateway/surveys` | PollService `/api/surveys` | Có | Có sẵn (chưa bắt JWT) |
-| PUT | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | TODO (A) |
-| POST | `/gateway/surveys/{id}/close` | PollService `/api/surveys/{id}/close` | Có | TODO (A) |
+| PUT | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | TODO (Bách) |
+| POST | `/gateway/surveys/{id}/close` | PollService `/api/surveys/{id}/close` | Có | TODO (Bách) |
 | DELETE | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | Có sẵn |
 | POST | `/gateway/votes` | VoteService `/api/votes` | Có | Có sẵn |
 | GET | `/gateway/votes/results/{surveyId}` | VoteService `/api/votes/results/{surveyId}` | Không | Có sẵn |
-| POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (C) |
-| POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (C) |
+| POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (Tường) |
+| POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (Tường) |
 
 ## Header Gateway gửi xuống service
 
@@ -23,7 +23,7 @@ Với route cần JWT, Gateway đã kiểm tra token rồi mới chuyển tiếp
 
 | Header | Lấy từ claim | Dùng để |
 |---|---|---|
-| `X-User-Id` | `sub` | Biết ai tạo survey, ai vote (A, B dùng; **không cần tự đọc JWT**) |
+| `X-User-Id` | `sub` | Biết ai tạo survey, ai vote (Bách, Đạt dùng; **không cần tự đọc JWT**) |
 | `X-User-Role` | `role` | Phân quyền `Creator` / `Voter` / `Admin` |
 
 Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString();`
@@ -42,7 +42,7 @@ Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString()
 | VoteService | `GET {PollService}/api/surveys/{id}` | Kiểm tra survey tồn tại, `Status`, `ExpiresAt`, `AllowMultipleChoice`, danh sách `Options` |
 | PollService | `DELETE {VoteService}/api/votes/survey/{surveyId}` | Xóa vote khi xóa survey |
 
-Response `GET /api/surveys/{id}` (A chốt trước tối T3 8/12):
+Response `GET /api/surveys/{id}` (Bách chốt trước tối T3 8/12):
 
 ```json
 {
@@ -58,7 +58,7 @@ Response `GET /api/surveys/{id}` (A chốt trước tối T3 8/12):
 }
 ```
 
-## JWT (C chốt trước tối T3 8/12)
+## JWT (Tường chốt trước tối T3 8/12)
 
 | Mục | Giá trị |
 |---|---|
