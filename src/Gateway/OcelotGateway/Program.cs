@@ -1,6 +1,9 @@
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
 using Ocelot.Cache.CacheManager;
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
+using Ocelot.Provider.Polly;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,9 +11,28 @@ builder.Configuration
     .AddJsonFile("ocelot.json", optional: false, reloadOnChange: true)
     .AddJsonFile($"ocelot.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
 
+// JWT: Gateway kiểm tra token do IdentityService cấp (route có AuthenticationOptions "Bearer" trong ocelot*.json)
+var jwt = builder.Configuration.GetSection("Jwt");
+builder.Services.AddAuthentication()
+    .AddJwtBearer("Bearer", options =>
+    {
+        options.MapInboundClaims = false; // giữ nguyên tên claim "sub", "role" để chuyển xuống service qua header
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt["Issuer"],
+            ValidateAudience = true,
+            ValidAudience = jwt["Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["Secret"]!)),
+            ValidateLifetime = true
+        };
+    });
+
 builder.Services
     .AddOcelot(builder.Configuration)
-    .AddCacheManager(x => x.WithDictionaryHandle());
+    .AddCacheManager(x => x.WithDictionaryHandle())
+    .AddPolly(); // QoS: circuit breaker + timeout (QoSOptions trong ocelot*.json)
 
 builder.Services.AddCors(options =>
 {

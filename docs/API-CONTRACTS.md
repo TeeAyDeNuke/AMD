@@ -17,6 +17,24 @@ Mọi thay đổi file này phải qua Lead, vì nó ảnh hưởng nhiều serv
 | POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (C) |
 | POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (C) |
 
+## Header Gateway gửi xuống service
+
+Với route cần JWT, Gateway đã kiểm tra token rồi mới chuyển tiếp, kèm 2 header:
+
+| Header | Lấy từ claim | Dùng để |
+|---|---|---|
+| `X-User-Id` | `sub` | Biết ai tạo survey, ai vote (A, B dùng; **không cần tự đọc JWT**) |
+| `X-User-Role` | `role` | Phân quyền `Creator` / `Voter` / `Admin` |
+
+Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString();`
+
+## Cấu hình địa chỉ service
+
+| Service | Key trong appsettings | Chạy Visual Studio | Trong Docker |
+|---|---|---|---|
+| PollService gọi VoteService | `Services:VoteService` | `http://localhost:5678` | `http://vote-service:8080` |
+| VoteService gọi PollService | `Services:PollService` | `http://localhost:1234` | `http://poll-service:8080` |
+
 ## Service gọi service (nội bộ, không qua Gateway)
 
 | Bên gọi | Lời gọi | Mục đích |
