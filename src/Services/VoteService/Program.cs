@@ -30,6 +30,7 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseCors();
+app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "VoteService" }));
 app.MapControllers();
 
 app.Run();

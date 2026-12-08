@@ -95,7 +95,7 @@ Git Push / Pull Request ──► GitHub Actions (dotnet build + dotnet test)
                         GitHub Actions (Build & Push 4 Docker Images)
                                     │
                                     ▼
-                               Docker Hub (henrymdb/amd201-*)
+                               Docker Hub (teeay/amd201-*)
 ```
 
 ### Chạy nhanh từ Docker Hub (không cần build lại)

@@ -26,7 +26,7 @@ public class VotesControllerTests
             SurveyId: 1,
             OptionId: null,
             OptionIds: new List<int> { 10, 11 },
-            VoterName: "Henry"
+            VoterName: "Tester"
         );
 
         var result = await controller.CastVote(request);
@@ -45,7 +45,7 @@ public class VotesControllerTests
             SurveyId: 1,
             OptionId: null,
             OptionIds: new List<int>(),
-            VoterName: "Henry"
+            VoterName: "Tester"
         );
 
         var result = await controller.CastVote(request);
