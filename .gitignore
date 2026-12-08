@@ -15,6 +15,9 @@ docker-data/
 *.db-shm
 *.db-wal
 
+# Secrets
+.env
+
 # OS & Editor
 .DS_Store
 Thumbs.db

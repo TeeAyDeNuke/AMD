@@ -1,43 +1,71 @@
 services:
   poll-service:
-    image: henrymdb/amd201-poll-service:latest
+    image: ${DOCKERHUB_USERNAME:-teeay}/amd201-poll-service:latest
     container_name: amd201-poll-service
     restart: unless-stopped
+    environment:
+      - Services__VoteService=http://vote-service:8080
     volumes:
       - ./docker-data/poll:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
   vote-service:
-    image: henrymdb/amd201-vote-service:latest
+    image: ${DOCKERHUB_USERNAME:-teeay}/amd201-vote-service:latest
     container_name: amd201-vote-service
     restart: unless-stopped
+    environment:
+      - Services__PollService=http://poll-service:8080
     volumes:
       - ./docker-data/vote:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
   identity-service:
-    image: henrymdb/amd201-identity-service:latest
+    image: ${DOCKERHUB_USERNAME:-teeay}/amd201-identity-service:latest
     container_name: amd201-identity-service
     restart: unless-stopped
+    environment:
+      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
     volumes:
       - ./docker-data/identity:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
   ocelot-gateway:
-    image: henrymdb/amd201-ocelot-gateway:latest
+    image: ${DOCKERHUB_USERNAME:-teeay}/amd201-ocelot-gateway:latest
     container_name: amd201-ocelot-gateway
     restart: unless-stopped
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
     ports:
       - "9999:8080"
     depends_on:
-      - poll-service
-      - vote-service
-      - identity-service
+      poll-service:
+        condition: service_healthy
+      vote-service:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
     networks:
       - pollnet
 

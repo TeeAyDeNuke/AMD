@@ -5,8 +5,16 @@ services:
       dockerfile: src/Services/PollService/Dockerfile
     container_name: amd201-poll-service
     restart: unless-stopped
+    environment:
+      - Services__VoteService=http://vote-service:8080
     volumes:
       - ./docker-data/poll:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
@@ -16,8 +24,16 @@ services:
       dockerfile: src/Services/VoteService/Dockerfile
     container_name: amd201-vote-service
     restart: unless-stopped
+    environment:
+      - Services__PollService=http://poll-service:8080
     volumes:
       - ./docker-data/vote:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
@@ -27,8 +43,16 @@ services:
       dockerfile: src/Services/IdentityService/Dockerfile
     container_name: amd201-identity-service
     restart: unless-stopped
+    environment:
+      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
     volumes:
       - ./docker-data/identity:/app/storage
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
     networks:
       - pollnet
 
@@ -40,12 +64,16 @@ services:
     restart: unless-stopped
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
+      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
     ports:
       - "9999:8080"
     depends_on:
-      - poll-service
-      - vote-service
-      - identity-service
+      poll-service:
+        condition: service_healthy
+      vote-service:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
     networks:
       - pollnet
 
