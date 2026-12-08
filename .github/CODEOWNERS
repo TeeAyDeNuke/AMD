@@ -1,0 +1,10 @@
+# Ai review thư mục nào. Thay <user-...> bằng GitHub username thật rồi bỏ dấu # ở đầu dòng.
+# Dòng khớp sau cùng sẽ được áp dụng.
+#
+*                                       @TeeAyDeNuke
+# /src/Services/PollService/            <user-a>
+# /tests/PollService.Tests/             <user-a>
+# /src/Services/VoteService/            <user-b>
+# /tests/VoteService.Tests/             <user-b>
+# /src/Services/IdentityService/        <user-c>
+# /src/Gateway/OcelotGateway/wwwroot/   <user-c>

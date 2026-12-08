@@ -22,8 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PollService\PollService.csproj" />
-    <ProjectReference Include="..\VoteService\VoteService.csproj" />
+    <ProjectReference Include="..\..\src\Services\VoteService\VoteService.csproj" />
   </ItemGroup>
 
 </Project>

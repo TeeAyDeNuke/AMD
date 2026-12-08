@@ -17,6 +17,15 @@ services:
     networks:
       - pollnet
 
+  identity-service:
+    image: henrymdb/amd201-identity-service:latest
+    container_name: amd201-identity-service
+    restart: unless-stopped
+    volumes:
+      - ./docker-data/identity:/app/storage
+    networks:
+      - pollnet
+
   ocelot-gateway:
     image: henrymdb/amd201-ocelot-gateway:latest
     container_name: amd201-ocelot-gateway
@@ -28,6 +37,7 @@ services:
     depends_on:
       - poll-service
       - vote-service
+      - identity-service
     networks:
       - pollnet
 

@@ -2,7 +2,7 @@ services:
   poll-service:
     build:
       context: .
-      dockerfile: PollService/Dockerfile
+      dockerfile: src/Services/PollService/Dockerfile
     container_name: amd201-poll-service
     restart: unless-stopped
     volumes:
@@ -13,7 +13,7 @@ services:
   vote-service:
     build:
       context: .
-      dockerfile: VoteService/Dockerfile
+      dockerfile: src/Services/VoteService/Dockerfile
     container_name: amd201-vote-service
     restart: unless-stopped
     volumes:
@@ -21,10 +21,21 @@ services:
     networks:
       - pollnet
 
+  identity-service:
+    build:
+      context: .
+      dockerfile: src/Services/IdentityService/Dockerfile
+    container_name: amd201-identity-service
+    restart: unless-stopped
+    volumes:
+      - ./docker-data/identity:/app/storage
+    networks:
+      - pollnet
+
   ocelot-gateway:
     build:
       context: .
-      dockerfile: OcelotGateway/Dockerfile
+      dockerfile: src/Gateway/OcelotGateway/Dockerfile
     container_name: amd201-ocelot-gateway
     restart: unless-stopped
     environment:
@@ -34,6 +45,7 @@ services:
     depends_on:
       - poll-service
       - vote-service
+      - identity-service
     networks:
       - pollnet
 

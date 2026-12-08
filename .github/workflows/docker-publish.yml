@@ -41,11 +41,13 @@ jobs:
       matrix:
         include:
           - name: amd201-poll-service
-            dockerfile: PollService/Dockerfile
+            dockerfile: src/Services/PollService/Dockerfile
           - name: amd201-vote-service
-            dockerfile: VoteService/Dockerfile
+            dockerfile: src/Services/VoteService/Dockerfile
+          - name: amd201-identity-service
+            dockerfile: src/Services/IdentityService/Dockerfile
           - name: amd201-ocelot-gateway
-            dockerfile: OcelotGateway/Dockerfile
+            dockerfile: src/Gateway/OcelotGateway/Dockerfile
 
     steps:
       - name: Checkout repository

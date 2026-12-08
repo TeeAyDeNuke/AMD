@@ -1,0 +1,52 @@
+# Hợp đồng API
+
+Mọi thay đổi file này phải qua Lead, vì nó ảnh hưởng nhiều service.
+
+## Qua Gateway (client gọi) — `http://localhost:9999`
+
+| Method | Gateway | Service | Cần JWT | Trạng thái |
+|---|---|---|---|---|
+| GET | `/gateway/surveys` | PollService `/api/surveys` | Không | Có sẵn |
+| GET | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Không | Có sẵn |
+| POST | `/gateway/surveys` | PollService `/api/surveys` | Có | Có sẵn (chưa bắt JWT) |
+| PUT | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | TODO (A) |
+| POST | `/gateway/surveys/{id}/close` | PollService `/api/surveys/{id}/close` | Có | TODO (A) |
+| DELETE | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | Có sẵn |
+| POST | `/gateway/votes` | VoteService `/api/votes` | Có | Có sẵn |
+| GET | `/gateway/votes/results/{surveyId}` | VoteService `/api/votes/results/{surveyId}` | Không | Có sẵn |
+| POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (C) |
+| POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (C) |
+
+## Service gọi service (nội bộ, không qua Gateway)
+
+| Bên gọi | Lời gọi | Mục đích |
+|---|---|---|
+| VoteService | `GET {PollService}/api/surveys/{id}` | Kiểm tra survey tồn tại, `Status`, `ExpiresAt`, `AllowMultipleChoice`, danh sách `Options` |
+| PollService | `DELETE {VoteService}/api/votes/survey/{surveyId}` | Xóa vote khi xóa survey |
+
+Response `GET /api/surveys/{id}` (A chốt trước tối T3 8/12):
+
+```json
+{
+  "id": 1,
+  "title": "...",
+  "description": "...",
+  "allowMultipleChoice": false,
+  "status": "Open",
+  "expiresAt": "2026-12-31T00:00:00Z",
+  "createdBy": "user-id",
+  "createdAt": "...",
+  "options": [ { "id": 1, "surveyId": 1, "optionText": "..." } ]
+}
+```
+
+## JWT (C chốt trước tối T3 8/12)
+
+| Mục | Giá trị |
+|---|---|
+| Thuật toán | HS256 |
+| Issuer | `amd201-identity` |
+| Audience | `amd201-pollsurvey` |
+| Claim | `sub` (user id), `name`, `role` (`Creator` / `Voter` / `Admin`) |
+| Hạn | 60 phút |
+| Secret | Đặt trong `appsettings` (dev) và biến môi trường `Jwt__Secret` (Docker); không commit secret thật |

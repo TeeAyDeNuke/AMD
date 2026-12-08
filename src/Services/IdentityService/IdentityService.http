@@ -1,0 +1,6 @@
+@IdentityService_HostAddress = http://localhost:4321
+
+GET {{IdentityService_HostAddress}}/health
+Accept: application/json
+
+###

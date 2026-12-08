@@ -12,14 +12,40 @@ Client (Web UI / Postman)
 │      OcelotGateway        │  Port 9999 (RateLimit + FileCache + Web UI)
 └─────────────┬─────────────┘
               │
-     ┌────────┴────────┐
-     ▼                 ▼
-┌──────────────┐ ┌──────────────┐
-│ PollService  │ │ VoteService  │
-│  Port 1234   │ │  Port 5678   │
-│  (poll.db)   │ │  (vote.db)   │
-└──────────────┘ └──────────────┘
+     ┌────────┼─────────────────┐
+     ▼        ▼                 ▼
+┌──────────────┐ ┌──────────────┐ ┌─────────────────┐
+│ PollService  │ │ VoteService  │ │ IdentityService │
+│  Port 1234   │ │  Port 5678   │ │   Port 4321     │
+│  (poll.db)   │ │  (vote.db)   │ │  (identity.db)  │
+└──────────────┘ └──────────────┘ └─────────────────┘
 ```
+
+### Cấu trúc thư mục
+
+```text
+amd201-nhom1-poll-survey/
+├── src/
+│   ├── Gateway/
+│   │   └── OcelotGateway/          # Lead — Ocelot, rate limit, cache, JWT, QoS (port 9999)
+│   │       └── wwwroot/            # Thành viên C — Frontend (HTML/JS/CSS)
+│   └── Services/
+│       ├── PollService/            # Thành viên A — khảo sát (port 1234, poll.db)
+│       ├── VoteService/            # Thành viên B — bình chọn & kết quả (port 5678, vote.db)
+│       └── IdentityService/        # Thành viên C — đăng ký/đăng nhập, JWT (port 4321, identity.db)
+├── tests/
+│   ├── PollService.Tests/          # Thành viên A
+│   └── VoteService.Tests/          # Thành viên B
+├── docs/
+│   ├── TEAM.md                     # Phân công, quy tắc Git, lịch
+│   └── API-CONTRACTS.md            # Hợp đồng API giữa các service
+├── .github/                        # Lead — CI/CD, CODEOWNERS, mẫu Pull Request
+├── docker-compose.yml              # Lead — build từ mã nguồn
+├── docker-compose.hub.yml          # Lead — chạy image từ Docker Hub
+└── PollSurvey.sln
+```
+
+Phân công chi tiết và quy trình làm việc: xem [`docs/TEAM.md`](docs/TEAM.md). Hợp đồng API: [`docs/API-CONTRACTS.md`](docs/API-CONTRACTS.md).
 
 ### Danh sách API qua Ocelot Gateway (`http://localhost:9999`)
 - **PollService**
@@ -40,14 +66,16 @@ Không cần cài SQL Server hay Docker — project dùng **SQLite** tự khởi
 
 1. Clone repo về máy:
    ```bash
-   git clone https://github.com/HenryMDB/amd201-nhom1-poll-survey.git
+   git clone https://github.com/TeeAyDeNuke/AMD.git
+   cd AMD
    ```
 2. Mở file **`PollSurvey.sln`** bằng Visual Studio 2022+.
-3. Chuột phải vào **`Solution 'PollSurvey'`** → **`Configure Startup Projects...`** → chọn **`Multiple startup projects`** → đặt cả 3 project (`OcelotGateway`, `PollService`, `VoteService`) thành **`Start`** → bấm **OK**.
+3. Chuột phải vào **`Solution 'PollSurvey'`** → **`Configure Startup Projects...`** → chọn **`Multiple startup projects`** → đặt cả 4 project (`OcelotGateway`, `PollService`, `VoteService`, `IdentityService`) thành **`Start`** → bấm **OK**.
 4. Bấm **F5 (Start)**:
    - Giao diện Web mở tại: `http://localhost:9999`
    - Swagger `PollService`: `http://localhost:1234/swagger`
    - Swagger `VoteService`: `http://localhost:5678/swagger`
+   - Swagger `IdentityService`: `http://localhost:4321/swagger`
 
 ### Quy tắc làm việc nhóm trên Git
 - Mỗi thành viên tạo nhánh riêng cho tính năng của mình:
@@ -64,7 +92,7 @@ Không cần cài SQL Server hay Docker — project dùng **SQLite** tự khởi
 Git Push / Pull Request ──► GitHub Actions (dotnet build + dotnet test)
                                     │ (khi Merge vào main & Test PASS)
                                     ▼
-                        GitHub Actions (Build & Push 3 Docker Images)
+                        GitHub Actions (Build & Push 4 Docker Images)
                                     │
                                     ▼
                                Docker Hub (henrymdb/amd201-*)
@@ -81,4 +109,4 @@ docker compose -f docker-compose.hub.yml up -d
 docker compose up -d --build
 ```
 
-Sau khi chạy, truy cập hệ thống tại `http://localhost:9999` (chỉ duy nhất `OcelotGateway` mở cổng `9999`; `PollService` và `VoteService` chạy kín trong mạng nội bộ Docker `pollnet`).
+Sau khi chạy, truy cập hệ thống tại `http://localhost:9999` (chỉ duy nhất `OcelotGateway` mở cổng `9999`; `PollService`, `VoteService` và `IdentityService` chạy kín trong mạng nội bộ Docker `pollnet`).
