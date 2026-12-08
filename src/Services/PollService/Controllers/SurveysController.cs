@@ -11,10 +11,12 @@ namespace PollService.Controllers;
 public class SurveysController : ControllerBase
 {
     private readonly PollDbContext _db;
+    private readonly IHttpClientFactory? _httpClientFactory;
 
-    public SurveysController(PollDbContext db)
+    public SurveysController(PollDbContext db, IHttpClientFactory? httpClientFactory = null)
     {
         _db = db;
+        _httpClientFactory = httpClientFactory;
     }
 
     [HttpGet]
@@ -60,6 +62,9 @@ public class SurveysController : ControllerBase
             Title = request.Title.Trim(),
             Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
             AllowMultipleChoice = request.AllowMultipleChoice,
+            Status = "Open",
+            ExpiresAt = request.ExpiresAt,
+            CreatedBy = GetUserId(),
             CreatedAt = DateTime.UtcNow,
             Options = validOptions
         };
@@ -70,6 +75,64 @@ public class SurveysController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = survey.Id }, survey);
     }
 
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<Survey>> Update(int id, [FromBody] UpdateSurveyRequest request)
+    {
+        var survey = await _db.Surveys
+            .Include(s => s.Options)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (survey is null)
+            return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
+
+        if (!CanModify(survey))
+            return Forbid();
+
+        if (string.IsNullOrWhiteSpace(request.Title))
+            return BadRequest(new { message = "Tiêu đề khảo sát không được để trống." });
+
+        survey.Title = request.Title.Trim();
+        survey.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        survey.AllowMultipleChoice = request.AllowMultipleChoice;
+        survey.ExpiresAt = request.ExpiresAt;
+
+        if (request.Options is not null)
+        {
+            var validOptions = request.Options
+                .Where(o => !string.IsNullOrWhiteSpace(o.OptionText))
+                .Select(o => new Option { SurveyId = survey.Id, OptionText = o.OptionText.Trim() })
+                .ToList();
+
+            if (validOptions.Count < 2)
+                return BadRequest(new { message = "Cần ít nhất 2 lựa chọn hợp lệ." });
+
+            _db.Options.RemoveRange(survey.Options);
+            survey.Options = validOptions;
+        }
+
+        await _db.SaveChangesAsync();
+        return Ok(survey);
+    }
+
+    [HttpPost("{id:int}/close")]
+    public async Task<ActionResult<Survey>> Close(int id)
+    {
+        var survey = await _db.Surveys
+            .Include(s => s.Options)
+            .FirstOrDefaultAsync(s => s.Id == id);
+
+        if (survey is null)
+            return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
+
+        if (!CanModify(survey))
+            return Forbid();
+
+        survey.Status = "Closed";
+        await _db.SaveChangesAsync();
+
+        return Ok(survey);
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -77,9 +140,44 @@ public class SurveysController : ControllerBase
         if (survey is null)
             return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
 
+        if (!CanModify(survey))
+            return Forbid();
+
         _db.Surveys.Remove(survey);
         await _db.SaveChangesAsync();
 
+        // Gọi sang VoteService để dọn sạch các phiếu bầu thuộc khảo sát vừa xóa
+        if (_httpClientFactory is not null)
+        {
+            try
+            {
+                var client = _httpClientFactory.CreateClient("VoteService");
+                await client.DeleteAsync($"/api/votes/survey/{id}");
+            }
+            catch
+            {
+                // Không làm lỗi lệnh xóa khảo sát nếu VoteService tạm thời không phản hồi
+            }
+        }
+
         return NoContent();
+    }
+
+    private string? GetUserId()
+    {
+        var id = HttpContext?.Request?.Headers["X-User-Id"].ToString();
+        return string.IsNullOrWhiteSpace(id) ? null : id.Trim();
+    }
+
+    private bool CanModify(Survey survey)
+    {
+        var role = HttpContext?.Request?.Headers["X-User-Role"].ToString();
+        if (string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.IsNullOrWhiteSpace(survey.CreatedBy))
+            return true;
+
+        return string.Equals(survey.CreatedBy, GetUserId(), StringComparison.Ordinal);
     }
 }
