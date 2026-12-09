@@ -1,124 +1,170 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Poll &amp; Survey Builder — AMD201 Nhóm 1</title>
-  <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Poll &amp; Survey Builder — AMD201 Nhóm 1</title>
+    <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a href="./" class="brand" id="homeLink">
-        <span class="brand-badge">AMD201</span>
-        <span>Poll &amp; Survey Builder</span>
-      </a>
-      <div class="topbar-actions">
-        <span class="gateway-pill" title="Mọi request đi qua Ocelot API Gateway">Ocelot Gateway</span>
-        <button class="btn btn-primary" id="openCreateBtn">+ Tạo khảo sát</button>
-      </div>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <a href="./" class="brand" id="homeLink">
+                <span class="brand-badge">AMD201</span>
+                <span>Poll &amp; Survey Builder</span>
+            </a>
+            <div class="topbar-actions">
+                <span class="gateway-pill" title="Mọi request đi qua Ocelot API Gateway">Ocelot Gateway</span>
+                <div id="authStatus" class="auth-status hidden">
+                    <span id="currentUserBadge" class="badge badge-accent"></span>
+                    <button class="btn btn-ghost btn-sm" id="logoutBtn">Đăng xuất</button>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="openAuthBtn">Đăng nhập</button>
+                <button class="btn btn-primary" id="openCreateBtn">+ Tạo khảo sát</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        <div id="toast" class="toast hidden"></div>
+
+        <!-- Màn hình 1: Danh sách khảo sát -->
+        <section id="listView" class="view">
+            <div class="section-header">
+                <div>
+                    <h1>Khảo sát &amp; Bình chọn</h1>
+                    <p class="muted">Tạo nhanh cuộc bình chọn, chia sẻ link và xem kết quả trực tiếp.</p>
+                </div>
+                <button class="btn btn-secondary" id="refreshBtn">Làm mới</button>
+            </div>
+            <div id="surveyGrid" class="survey-grid"></div>
+        </section>
+
+        <!-- Màn hình 2: Tạo khảo sát mới -->
+        <section id="createView" class="view hidden">
+            <div class="card form-card">
+                <div class="card-header">
+                    <h2>Tạo khảo sát mới</h2>
+                    <button class="btn btn-ghost" id="cancelCreateBtn">Quay lại</button>
+                </div>
+                <form id="createForm">
+                    <div class="field">
+                        <label for="titleInput">Tiêu đề câu hỏi *</label>
+                        <input id="titleInput" type="text" placeholder="VD: Hôm nay cả nhóm ăn gì?" required />
+                    </div>
+                    <div class="field">
+                        <label for="descInput">Mô tả thêm (tùy chọn)</label>
+                        <textarea id="descInput" rows="2" placeholder="VD: Chốt đơn trước 11h30 nhé..."></textarea>
+                    </div>
+                    <div class="field checkbox-field">
+                        <label>
+                            <input id="multiInput" type="checkbox" />
+                            Cho phép chọn nhiều đáp án (Checkbox)
+                        </label>
+                    </div>
+                    <div class="field">
+                        <label>Các lựa chọn *</label>
+                        <div id="optionsContainer" class="options-inputs"></div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="addOptionBtn">+ Thêm đáp án</button>
+                    </div>
+                    <div class="form-footer">
+                        <button type="submit" class="btn btn-primary">Xuất bản khảo sát</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Màn hình 3: Bình chọn & Kết quả -->
+        <section id="detailView" class="view hidden">
+            <div class="detail-nav">
+                <button class="btn btn-ghost" id="backToListBtn">← Tất cả khảo sát</button>
+                <div class="detail-actions">
+                    <button class="btn btn-secondary btn-sm" id="copyLinkBtn">Sao chép link</button>
+                    <button class="btn btn-warning btn-sm hidden" id="closeSurveyBtn">Đóng khảo sát</button>
+                    <button class="btn btn-danger btn-sm" id="deleteSurveyBtn">Xóa</button>
+                </div>
+            </div>
+
+            <div class="card detail-card">
+                <div class="detail-meta">
+                    <div class="badge-group">
+                        <span id="detailModeBadge" class="badge"></span>
+                        <span id="detailStatusBadge" class="badge"></span>
+                    </div>
+                    <span id="detailDate" class="muted"></span>
+                </div>
+                <h2 id="detailTitle"></h2>
+                <p id="detailDesc" class="muted"></p>
+                <div id="closedBanner" class="closed-banner hidden">
+                    Khảo sát này đã đóng — không nhận thêm bình chọn.
+                </div>
+
+                <!-- Form bình chọn -->
+                <form id="voteForm" class="vote-box">
+                    <div id="voteOptions" class="vote-options"></div>
+                    <div class="field voter-row">
+                        <input id="voterNameInput" type="text" placeholder="Tên của bạn (để trống nếu ẩn danh)" />
+                        <button type="submit" class="btn btn-primary">Gửi bình chọn</button>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" id="showResultsOnlyBtn">Xem kết quả hiện tại →</button>
+                </form>
+
+                <!-- Bảng kết quả -->
+                <div id="resultsBox" class="results-box hidden">
+                    <div class="results-header">
+                        <h3>Kết quả thống kê</h3>
+                        <span id="totalVotesBadge" class="badge badge-accent">0 phiếu</span>
+                    </div>
+                    <div id="resultsList" class="results-list"></div>
+                    <div class="results-footer">
+                        <button class="btn btn-secondary btn-sm" id="refreshResultsBtn">Cập nhật số liệu</button>
+                        <button class="btn btn-ghost btn-sm" id="voteAgainBtn">Quay lại bình chọn</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Đăng nhập / Đăng ký -->
+    <div id="authModal" class="modal-backdrop hidden">
+        <div class="card modal-card">
+            <div class="card-header">
+                <div class="auth-tabs">
+                    <button type="button" class="btn btn-sm btn-primary" id="tabLoginBtn">Đăng nhập</button>
+                    <button type="button" class="btn btn-sm btn-ghost" id="tabRegisterBtn">Đăng ký</button>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="closeAuthModalBtn">✕</button>
+            </div>
+            <form id="authForm">
+                <div class="field">
+                    <label for="authUsername">Tên đăng nhập *</label>
+                    <input id="authUsername" type="text" placeholder="VD: student01" required minlength="3" />
+                </div>
+                <div class="field">
+                    <label for="authPassword">Mật khẩu *</label>
+                    <input id="authPassword" type="password" placeholder="Tối thiểu 6 ký tự" required minlength="6" />
+                </div>
+                <div class="field hidden" id="authRoleField">
+                    <label for="authRole">Vai trò</label>
+                    <select id="authRole">
+                        <option value="Creator" selected>Creator (Tạo &amp; bình chọn)</option>
+                        <option value="Voter">Voter (Bình chọn)</option>
+                        <option value="Admin">Admin (Quản trị)</option>
+                    </select>
+                </div>
+                <div class="form-footer">
+                    <button type="submit" class="btn btn-primary" id="authSubmitBtn" style="width: 100%;">Đăng nhập</button>
+                </div>
+            </form>
+        </div>
     </div>
-  </header>
 
-  <main class="container main-content">
-    <div id="toast" class="toast hidden"></div>
-
-    <!-- Màn hình 1: Danh sách khảo sát -->
-    <section id="listView" class="view">
-      <div class="section-header">
-        <div>
-          <h1>Khảo sát &amp; Bình chọn</h1>
-          <p class="muted">Tạo nhanh cuộc bình chọn, chia sẻ link và xem kết quả trực tiếp.</p>
+    <footer class="footer">
+        <div class="container">
+            AMD201 — Advanced Microservices • Nhóm 1 • ASP.NET Core 8 + Ocelot API Gateway + SQLite
         </div>
-        <button class="btn btn-secondary" id="refreshBtn">Làm mới</button>
-      </div>
-      <div id="surveyGrid" class="survey-grid"></div>
-    </section>
+    </footer>
 
-    <!-- Màn hình 2: Tạo khảo sát mới -->
-    <section id="createView" class="view hidden">
-      <div class="card form-card">
-        <div class="card-header">
-          <h2>Tạo khảo sát mới</h2>
-          <button class="btn btn-ghost" id="cancelCreateBtn">Quay lại</button>
-        </div>
-        <form id="createForm">
-          <div class="field">
-            <label for="titleInput">Tiêu đề câu hỏi *</label>
-            <input id="titleInput" type="text" placeholder="VD: Hôm nay cả nhóm ăn gì?" required />
-          </div>
-          <div class="field">
-            <label for="descInput">Mô tả thêm (tùy chọn)</label>
-            <textarea id="descInput" rows="2" placeholder="VD: Chốt đơn trước 11h30 nhé..."></textarea>
-          </div>
-          <div class="field checkbox-field">
-            <label>
-              <input id="multiInput" type="checkbox" />
-              Cho phép chọn nhiều đáp án (Checkbox)
-            </label>
-          </div>
-          <div class="field">
-            <label>Các lựa chọn *</label>
-            <div id="optionsContainer" class="options-inputs"></div>
-            <button type="button" class="btn btn-secondary btn-sm" id="addOptionBtn">+ Thêm đáp án</button>
-          </div>
-          <div class="form-footer">
-            <button type="submit" class="btn btn-primary">Xuất bản khảo sát</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- Màn hình 3: Bình chọn & Kết quả -->
-    <section id="detailView" class="view hidden">
-      <div class="detail-nav">
-        <button class="btn btn-ghost" id="backToListBtn">← Tất cả khảo sát</button>
-        <div class="detail-actions">
-          <button class="btn btn-secondary btn-sm" id="copyLinkBtn">Sao chép link</button>
-          <button class="btn btn-danger btn-sm" id="deleteSurveyBtn">Xóa</button>
-        </div>
-      </div>
-
-      <div class="card detail-card">
-        <div class="detail-meta">
-          <span id="detailModeBadge" class="badge"></span>
-          <span id="detailDate" class="muted"></span>
-        </div>
-        <h2 id="detailTitle"></h2>
-        <p id="detailDesc" class="muted"></p>
-
-        <!-- Form bình chọn -->
-        <form id="voteForm" class="vote-box">
-          <div id="voteOptions" class="vote-options"></div>
-          <div class="field voter-row">
-            <input id="voterNameInput" type="text" placeholder="Tên của bạn (để trống nếu ẩn danh)" />
-            <button type="submit" class="btn btn-primary">Gửi bình chọn</button>
-          </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="showResultsOnlyBtn">Xem kết quả hiện tại →</button>
-        </form>
-
-        <!-- Bảng kết quả -->
-        <div id="resultsBox" class="results-box hidden">
-          <div class="results-header">
-            <h3>Kết quả thống kê</h3>
-            <span id="totalVotesBadge" class="badge badge-accent">0 phiếu</span>
-          </div>
-          <div id="resultsList" class="results-list"></div>
-          <div class="results-footer">
-            <button class="btn btn-secondary btn-sm" id="refreshResultsBtn">Cập nhật số liệu</button>
-            <button class="btn btn-ghost btn-sm" id="voteAgainBtn">Quay lại bình chọn</button>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <div class="container">
-      AMD201 — Advanced Microservices • Nhóm 1 • ASP.NET Core 8 + Ocelot API Gateway + SQLite
-    </div>
-  </footer>
-
-  <script src="app.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
