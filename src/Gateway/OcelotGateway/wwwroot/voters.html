@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ai đã vote — AMD201 Poll & Survey</title>
   <link rel="stylesheet" href="style.css" />
+  <script>if (localStorage.getItem("amd201_theme") === "dark") document.documentElement.classList.add("dark");</script>
   <style>
     .table-wrap { overflow-x: auto; }
     table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 480px; }
-    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: #f8fafc; }
+    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: var(--surface-low); }
     table.data td { padding: 12px 14px; border-top: 1px solid var(--border); }
     .two-col { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
     .col-results { flex: 1 1 320px; min-width: 0; }
     .col-voters { flex: 999 1 420px; min-width: 0; }
-    .note { background:#fef9ec; border:1px solid #fce8b2; color:#78350f; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+    .note { background: var(--surface-low); border: 1px solid var(--warning); color: var(--text); border-radius: 12px; padding: 12px 16px; font-size: .9rem; }
+    .status-closed { background: var(--surface-low); color: var(--muted); }
   </style>
 </head>
 <body>
