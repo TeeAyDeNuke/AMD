@@ -21,31 +21,40 @@ Client (Web UI / Postman)
 └──────────────┘ └──────────────┘ └─────────────────┘
 ```
 
+### Thành viên nhóm
+
+| Thành viên | Phụ trách |
+|---|---|
+| **Long** (Lead) | OcelotGateway, DevOps (Docker, CI/CD), review & merge |
+| **Bách** | PollService |
+| **Đạt** | VoteService |
+| **Tường** | IdentityService + Frontend (UI) |
+
 ### Cấu trúc thư mục
 
 ```text
 amd201-nhom1-poll-survey/
 ├── src/
 │   ├── Gateway/
-│   │   └── OcelotGateway/          # Lead — Ocelot, rate limit, cache, JWT, QoS (port 9999)
-│   │       └── wwwroot/            # Thành viên C — Frontend (HTML/JS/CSS)
+│   │   └── OcelotGateway/          # Long — Ocelot, rate limit, cache, JWT, QoS (port 9999)
+│   │       └── wwwroot/            # Tường — Frontend (HTML/JS/CSS)
 │   └── Services/
-│       ├── PollService/            # Thành viên A — khảo sát (port 1234, poll.db)
-│       ├── VoteService/            # Thành viên B — bình chọn & kết quả (port 5678, vote.db)
-│       └── IdentityService/        # Thành viên C — đăng ký/đăng nhập, JWT (port 4321, identity.db)
+│       ├── PollService/            # Bách — khảo sát (port 1234, poll.db)
+│       ├── VoteService/            # Đạt — bình chọn & kết quả (port 5678, vote.db)
+│       └── IdentityService/        # Tường — đăng ký/đăng nhập, JWT (port 4321, identity.db)
 ├── tests/
-│   ├── PollService.Tests/          # Thành viên A
-│   └── VoteService.Tests/          # Thành viên B
+│   ├── PollService.Tests/          # Bách
+│   └── VoteService.Tests/          # Đạt
 ├── docs/
 │   ├── TEAM.md                     # Phân công, quy tắc Git, lịch
 │   └── API-CONTRACTS.md            # Hợp đồng API giữa các service
-├── .github/                        # Lead — CI/CD, CODEOWNERS, mẫu Pull Request
-├── docker-compose.yml              # Lead — build từ mã nguồn
-├── docker-compose.hub.yml          # Lead — chạy image từ Docker Hub
+├── .github/                        # Long — CI/CD, CODEOWNERS, mẫu Pull Request
+├── docker-compose.yml              # Long — build từ mã nguồn
+├── docker-compose.hub.yml          # Long — chạy image từ Docker Hub
 └── PollSurvey.sln
 ```
 
-Phân công chi tiết và quy trình làm việc: xem [`docs/TEAM.md`](docs/TEAM.md). Hợp đồng API: [`docs/API-CONTRACTS.md`](docs/API-CONTRACTS.md).
+Phân công: [`docs/TEAM.md`](docs/TEAM.md). Thứ tự push/merge khi làm song song: [`docs/WORKFLOW.md`](docs/WORKFLOW.md). Việc chi tiết từng người: [`docs/TASKS.md`](docs/TASKS.md). Hợp đồng API: [`docs/API-CONTRACTS.md`](docs/API-CONTRACTS.md).
 
 ### Danh sách API qua Ocelot Gateway (`http://localhost:9999`)
 - **PollService**
