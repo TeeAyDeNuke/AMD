@@ -11,7 +11,7 @@ namespace IdentityService.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    private static readonly string[] AllowedRoles = ["Creator", "Voter", "Admin"];
+    private static readonly string[] AllowedRoles = ["Creator", "Voter"];
 
     private readonly IdentityDbContext _db;
     private readonly JwtTokenService _jwt;
@@ -35,7 +35,7 @@ public class AuthController : ControllerBase
         var role = string.IsNullOrWhiteSpace(request.Role) ? "Creator" : request.Role.Trim();
         var matchedRole = AllowedRoles.FirstOrDefault(r => string.Equals(r, role, StringComparison.OrdinalIgnoreCase));
         if (matchedRole is null)
-            return BadRequest(new { message = "Role không hợp lệ (chỉ chấp nhận Creator, Voter, Admin)." });
+            return BadRequest(new { message = "Role không hợp lệ (chỉ chấp nhận Creator hoặc Voter)." });
 
         var exists = await _db.Users.AnyAsync(u => u.Username.ToLower() == username.ToLower());
         if (exists)
