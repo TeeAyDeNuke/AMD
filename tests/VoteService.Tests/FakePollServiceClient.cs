@@ -34,9 +34,10 @@ public class FakePollServiceClient : IPollServiceClient
         int[] optionIds,
         bool allowMultiple = false,
         string status = "Open",
-        DateTime? expiresAt = null)
+        DateTime? expiresAt = null,
+        string? createdBy = null)
     {
         var options = optionIds.Select(o => new PollOptionDto(o, id, $"Option {o}")).ToList();
-        return new PollSurveyDto(id, $"Survey {id}", allowMultiple, status, expiresAt, options);
+        return new PollSurveyDto(id, $"Survey {id}", allowMultiple, status, expiresAt, options, createdBy);
     }
 }
