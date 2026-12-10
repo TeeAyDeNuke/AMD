@@ -25,7 +25,7 @@
                 </div>
                 <button class="btn btn-secondary btn-sm" id="openAuthBtn">Đăng nhập</button>
                 <button class="btn btn-primary" id="openCreateBtn">+ Tạo khảo sát</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="themeToggleBtn" title="Đổi giao diện Sáng/Tối">🌙</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="themeToggleBtn" title="Đổi giao diện Sáng/Tối">Chế độ tối</button>
             </div>
         </div>
     </header>
@@ -61,7 +61,7 @@
 
             <!-- Thanh tìm kiếm & bộ lọc -->
             <div class="toolbar">
-                <input id="searchInput" type="text" class="search-input" placeholder="Tìm theo tiêu đề hoặc mô tả..." />
+                <input id="searchInput" type="search" class="search-input" aria-label="Tìm khảo sát" placeholder="Tìm theo tiêu đề hoặc mô tả..." />
                 <div class="filter-tabs" id="filterTabs">
                     <button type="button" class="tab-btn active" data-filter="all">Tất cả</button>
                     <button type="button" class="tab-btn" data-filter="open">Đang mở</button>
@@ -228,6 +228,7 @@
                         <h3>Kết quả thống kê</h3>
                         <span id="totalVotesBadge" class="badge badge-accent">0 phiếu</span>
                     </div>
+                    <div id="resultsChart" class="results-chart"></div>
                     <div id="resultsList" class="results-list"></div>
                     <div class="results-footer">
                         <div class="badge-group">
@@ -250,7 +251,7 @@
                     <button type="button" class="btn btn-sm btn-primary" id="tabLoginBtn">Đăng nhập</button>
                     <button type="button" class="btn btn-sm btn-ghost" id="tabRegisterBtn">Đăng ký</button>
                 </div>
-                <button type="button" class="btn btn-ghost btn-sm" id="closeAuthModalBtn">✕</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="closeAuthModalBtn" aria-label="Đóng">Đóng</button>
             </div>
             <form id="authForm">
                 <div class="field">
@@ -289,11 +290,12 @@
 
     <footer class="footer">
         <div class="container">
-            AMD201 — Advanced Microservices • Nhóm 1 • ASP.NET Core 8 + Ocelot API Gateway + SQLite
+            Poll &amp; Survey Builder · AMD201 Nhóm 1
         </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+    <script src="charts.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
