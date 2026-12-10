@@ -742,7 +742,7 @@ async function openSurvey(id) {
         renderVoteOptions(survey);
         showView("detail");
 
-        const alreadyVoted = localStorage.getItem(`voted_survey_${id}`) === "1";
+        const alreadyVoted = localStorage.getItem(`voted_survey_${state.auth?.userId || "anon"}_${id}`) === "1";
         if (closed || alreadyVoted) {
             await showResults(id);
         } else {
@@ -799,7 +799,7 @@ els.voteForm.addEventListener("submit", async (e) => {
                 voterName: els.voterNameInput.value.trim() || state.auth.username || null
             })
         });
-        localStorage.setItem(`voted_survey_${state.currentSurvey.id}`, "1");
+        localStorage.setItem(`voted_survey_${state.auth?.userId || "anon"}_${state.currentSurvey.id}`, "1");
         showToast("Đã ghi nhận bình chọn!");
         await showResults(state.currentSurvey.id);
     } catch (err) {
