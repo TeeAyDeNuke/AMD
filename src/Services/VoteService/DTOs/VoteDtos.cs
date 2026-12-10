@@ -15,3 +15,12 @@ public record SurveyResultsResponse(
     int TotalVoters,
     List<OptionVoteCount> Results
 );
+
+
+/// <summary>Một người đã vote trong survey (dùng cho GET /api/votes/survey/{id}/voters).</summary>
+public record SurveyVoterResponse(
+    string VoterId,
+    string? VoterName,
+    List<int> OptionIds,
+    DateTime SubmittedAt
+);
