@@ -1,6 +1,8 @@
 # Phân công nhóm 1 — Poll & Survey Builder
 
-Hạn hoàn thành: **Thứ 7, 12/12/2026**. Freeze code: **12h Thứ 6, 11/12**.
+Hạn hoàn thành: **Thứ 6, 11/12/2026**. Freeze code: **22h Thứ 5, 10/12**.
+
+Cách làm song song, thứ tự push và merge: xem [`WORKFLOW.md`](WORKFLOW.md).
 
 ## 1. Ai sở hữu thư mục nào
 
@@ -60,13 +62,14 @@ Service gọi service: **gọi thẳng**, không đi qua Gateway. Địa chỉ �
 
 ## 5. Lịch
 
-| Ngày | Long (Gateway/DevOps) | Bách (Poll) | Đạt (Vote) | Tường (Identity + UI) |
-|---|---|---|---|---|
-| T3 8/12 | Cấu hình URL giữa service, chốt API-CONTRACTS | `ExpiresAt`, `Status`, `POST /close`, `PUT` | `VoterId` + unique index, `PollServiceClient` | Register/login, JWT — **chốt format JWT tối nay** |
-| T4 9/12 | JWT + QoS ở Ocelot | Xóa survey → gọi xóa vote; phân quyền người tạo | Validate vote qua PollService, trả 503 khi lỗi | UI đăng nhập, gắn header `Authorization` |
-| T5 10/12 | Health check, `depends_on` healthy | Unit test | Unit test (mock client) | UI đóng survey, xử lý 401/403/429/503 |
-| T6 11/12 | **Freeze 12h**, chạy tích hợp Docker | Fix bug, README | Fix bug, README | Postman collection demo |
-| T7 12/12 | Diễn tập demo, push image | Báo cáo | Báo cáo | Slide |
+Lịch và việc chi tiết từng ngày: xem [`TASKS.md`](TASKS.md). Thứ tự merge: [`WORKFLOW.md`](WORKFLOW.md).
+
+| Ngày | Mốc |
+|---|---|
+| T3 8/12 | Đợt 1: login + JWT, model Poll/Vote |
+| T4 9/12 | Đợt 2: close/xóa, validate vote, `/voters`, UI login, route Gateway |
+| T5 10/12 | Test, UI Dashboard — **freeze 22h** |
+| T6 11/12 | Tích hợp Docker, demo, báo cáo, slide — **nộp** |
 
 ## 6. Họp nhanh
 

@@ -54,7 +54,7 @@ amd201-nhom1-poll-survey/
 └── PollSurvey.sln
 ```
 
-Phân công chi tiết và quy trình làm việc: xem [`docs/TEAM.md`](docs/TEAM.md). Hợp đồng API: [`docs/API-CONTRACTS.md`](docs/API-CONTRACTS.md).
+Phân công: [`docs/TEAM.md`](docs/TEAM.md). Thứ tự push/merge khi làm song song: [`docs/WORKFLOW.md`](docs/WORKFLOW.md). Việc chi tiết từng người: [`docs/TASKS.md`](docs/TASKS.md). Hợp đồng API: [`docs/API-CONTRACTS.md`](docs/API-CONTRACTS.md).
 
 ### Danh sách API qua Ocelot Gateway (`http://localhost:9999`)
 - **PollService**
