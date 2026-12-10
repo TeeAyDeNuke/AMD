@@ -1091,3 +1091,88 @@ html.dark .progress-bar.bar-0 { background: #818cf8; }
   .kpi-card:first-child { border-top: 0; }
   .detail-card { padding: 20px; }
 }
+
+/* ==========================================================================
+   CHUYỂN ĐỘNG & ICON SÁNG/TỐI — nhẹ nhàng, tự tắt khi người dùng bật "giảm chuyển động"
+   ========================================================================== */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scaleIn { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes growUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes pieIn { from { opacity: 0; transform: rotate(-90deg) scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Nút sáng/tối: icon mặt trăng (đang sáng) và mặt trời (đang tối), xoay khi chuyển */
+.theme-toggle { position: relative; width: 44px; min-width: 44px; padding: 0; overflow: hidden; }
+.theme-toggle.btn-sm { width: 40px; min-width: 40px; }
+.theme-icon {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+}
+.icon-moon { opacity: 1; transform: none; }
+.icon-sun { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+html.dark .icon-moon { opacity: 0; transform: rotate(90deg) scale(0.6); }
+html.dark .icon-sun { opacity: 1; transform: none; }
+
+/* Đổi màu mượt khi bấm chuyển sáng/tối (chỉ bật trong lúc chuyển) */
+html.theme-anim *:not(.theme-icon),
+html.theme-anim *::before,
+html.theme-anim *::after {
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease !important;
+}
+
+/* Màn hình hiện ra mềm mại */
+.view:not(.hidden) { animation: fadeUp 0.28s ease both; }
+.main-content > .section-header, .kpi-grid { animation: fadeUp 0.3s ease both; }
+
+/* Thẻ khảo sát xuất hiện lần lượt, nhích lên khi rê chuột */
+.survey-card {
+  animation: fadeUp 0.35s ease both;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.survey-card:nth-child(2) { animation-delay: 0.04s; }
+.survey-card:nth-child(3) { animation-delay: 0.08s; }
+.survey-card:nth-child(4) { animation-delay: 0.12s; }
+.survey-card:nth-child(5) { animation-delay: 0.16s; }
+.survey-card:nth-child(6) { animation-delay: 0.2s; }
+.survey-card:nth-child(n+7) { animation-delay: 0.24s; }
+.survey-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(17, 24, 39, 0.08); }
+html.dark .survey-card:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45); }
+
+/* Nút: nhấn hơi lún xuống */
+.btn { transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease; }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.vote-option, .legend-btn, .tab-btn { transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+
+/* Hộp thoại & thông báo */
+.modal-backdrop:not(.hidden) { animation: fadeIn 0.2s ease both; }
+.modal-backdrop:not(.hidden) .modal-card { animation: scaleIn 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.toast:not(.hidden) { animation: toastIn 0.25s ease both; }
+
+/* Biểu đồ: chỉ chạy hiệu ứng khi vừa tải dữ liệu, không chạy lại khi bấm chú thích */
+.chart-enter .pie { animation: pieIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.chart-enter .bar-fill, .bars-enter .bar-fill {
+  transform-origin: bottom;
+  animation: growUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.chart-enter .bar-col:nth-child(2) .bar-fill, .bars-enter .bar-col:nth-child(2) .bar-fill { animation-delay: 0.05s; }
+.chart-enter .bar-col:nth-child(3) .bar-fill, .bars-enter .bar-col:nth-child(3) .bar-fill { animation-delay: 0.1s; }
+.chart-enter .bar-col:nth-child(4) .bar-fill, .bars-enter .bar-col:nth-child(4) .bar-fill { animation-delay: 0.15s; }
+.chart-enter .bar-col:nth-child(n+5) .bar-fill, .bars-enter .bar-col:nth-child(n+5) .bar-fill { animation-delay: 0.2s; }
+.chart-enter .chart-legend li { animation: fadeUp 0.3s ease both; }
+.chart-enter .chart-legend li:nth-child(2) { animation-delay: 0.06s; }
+.chart-enter .chart-legend li:nth-child(3) { animation-delay: 0.12s; }
+.chart-enter .chart-legend li:nth-child(n+4) { animation-delay: 0.18s; }
+.chart-enter .same-choice { animation: fadeUp 0.4s ease 0.35s both; }
+.pie-hole b, .pie-hole span { animation: fadeIn 0.25s ease both; }
+
+/* Tôn trọng cài đặt "giảm chuyển động" của hệ điều hành */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+}
