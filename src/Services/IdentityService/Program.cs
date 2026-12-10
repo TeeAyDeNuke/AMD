@@ -1,5 +1,3 @@
-// IdentityService — khung sườn ban đầu (Thành viên C phụ trách).
-// TODO (C): thêm IdentityDbContext (SQLite storage/identity.db), AuthController (register/login), cấp JWT.
 using IdentityService.Data;
 using IdentityService.Services;
 using Microsoft.EntityFrameworkCore;
