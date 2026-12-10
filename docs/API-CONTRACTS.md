@@ -37,6 +37,8 @@ Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString()
 | PollService gọi VoteService | `Services:VoteService` | `http://localhost:5678` | `http://vote-service:8080` |
 | VoteService gọi PollService | `Services:PollService` | `http://localhost:1234` | `http://poll-service:8080` |
 
+> **Bảo mật:** Gateway không mở `DELETE /gateway/votes/...`. Phiếu của một survey chỉ bị xóa khi PollService xóa survey đó (gọi nội bộ thẳng sang VoteService, chỉ chủ survey làm được).
+
 ## Service gọi service (nội bộ, không qua Gateway)
 
 | Bên gọi | Lời gọi | Mục đích |

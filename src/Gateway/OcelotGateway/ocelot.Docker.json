@@ -232,34 +232,6 @@
       "Priority": 0
     },
     {
-      "UpstreamPathTemplate": "/gateway/votes/{everything}",
-      "UpstreamHttpMethod": [
-        "Delete"
-      ],
-      "DownstreamPathTemplate": "/api/votes/{everything}",
-      "DownstreamScheme": "http",
-      "DownstreamHostAndPorts": [
-        {
-          "Host": "vote-service",
-          "Port": 8080
-        }
-      ],
-      "AuthenticationOptions": {
-        "AuthenticationProviderKey": "Bearer",
-        "AllowedScopes": []
-      },
-      "AddHeadersToRequest": {
-        "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value",
-        "X-User-Name": "Claims[name] > value"
-      },
-      "QoSOptions": {
-        "ExceptionsAllowedBeforeBreaking": 3,
-        "DurationOfBreak": 10000,
-        "TimeoutValue": 5000
-      }
-    },
-    {
       "UpstreamPathTemplate": "/gateway/auth/{everything}",
       "UpstreamHttpMethod": [
         "Get",
