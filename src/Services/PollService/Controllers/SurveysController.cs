@@ -86,7 +86,7 @@ public class SurveysController : ControllerBase
             return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
 
         if (!CanModify(survey))
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền thao tác trên khảo sát này." });
 
         if (string.IsNullOrWhiteSpace(request.Title))
             return BadRequest(new { message = "Tiêu đề khảo sát không được để trống." });
@@ -125,7 +125,7 @@ public class SurveysController : ControllerBase
             return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
 
         if (!CanModify(survey))
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền thao tác trên khảo sát này." });
 
         survey.Status = "Closed";
         await _db.SaveChangesAsync();
@@ -141,7 +141,7 @@ public class SurveysController : ControllerBase
             return NotFound(new { message = $"Không tìm thấy khảo sát #{id}" });
 
         if (!CanModify(survey))
-            return Forbid();
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Bạn không có quyền thao tác trên khảo sát này." });
 
         _db.Surveys.Remove(survey);
         await _db.SaveChangesAsync();
