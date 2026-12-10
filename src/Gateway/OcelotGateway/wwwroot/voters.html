@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ai đã vote — AMD201 Poll & Survey</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .table-wrap { overflow-x: auto; }
+    table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 480px; }
+    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: #f8fafc; }
+    table.data td { padding: 12px 14px; border-top: 1px solid var(--border); }
+    .two-col { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+    .col-results { flex: 1 1 320px; min-width: 0; }
+    .col-voters { flex: 999 1 420px; min-width: 0; }
+    .note { background:#fef9ec; border:1px solid #fce8b2; color:#78350f; border-radius:12px; padding:12px 16px; font-size:.9rem; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="./" class="brand">
+        <span class="brand-badge">AMD201</span>
+        <span>Poll &amp; Survey Builder</span>
+      </a>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="dashboard.html">← Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="toast" class="toast hidden"></div>
+    <div id="head"></div>
+    <div id="content"><p class="muted">Đang tải...</p></div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">AMD201 — Nhóm 1 • Chi tiết người vote</div>
+  </footer>
+
+  <script src="voters.js"></script>
+</body>
+</html>
