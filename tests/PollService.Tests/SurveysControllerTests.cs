@@ -165,7 +165,8 @@ public class SurveysControllerTests
 
         var result = await controller.Update(survey.Id, req);
 
-        Assert.IsType<ForbidResult>(result.Result);
+        var forbid = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbid.StatusCode);
     }
 
     [Fact]
@@ -195,7 +196,8 @@ public class SurveysControllerTests
         var controller = CreateController(db, userId: "user-2");
         var result = await controller.Close(survey.Id);
 
-        Assert.IsType<ForbidResult>(result.Result);
+        var forbid = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbid.StatusCode);
     }
 
     [Fact]
@@ -208,7 +210,8 @@ public class SurveysControllerTests
 
         var otherController = CreateController(db, userId: "user-2", role: "Creator");
         var forbidResult = await otherController.Delete(survey.Id);
-        Assert.IsType<ForbidResult>(forbidResult);
+        var forbid = Assert.IsType<ObjectResult>(forbidResult);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbid.StatusCode);
 
         var adminController = CreateController(db, userId: "admin-1", role: "Admin");
         var deleteResult = await adminController.Delete(survey.Id);
