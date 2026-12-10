@@ -14,6 +14,7 @@ Mọi thay đổi file này phải qua Lead, vì nó ảnh hưởng nhiều serv
 | DELETE | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | Có sẵn |
 | POST | `/gateway/votes` | VoteService `/api/votes` | Có | Có sẵn |
 | GET | `/gateway/votes/results/{surveyId}` | VoteService `/api/votes/results/{surveyId}` | Không | Có sẵn |
+| GET | `/gateway/votes/survey/{id}/voters` | VoteService `/api/votes/survey/{id}/voters` | Có (chỉ chủ survey, khác → 403) | Gateway xong · chờ Đạt (D5) |
 | POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (C) |
 | POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (C) |
 
@@ -25,6 +26,7 @@ Với route cần JWT, Gateway đã kiểm tra token rồi mới chuyển tiếp
 |---|---|---|
 | `X-User-Id` | `sub` | Biết ai tạo survey, ai vote (A, B dùng; **không cần tự đọc JWT**) |
 | `X-User-Role` | `role` | Phân quyền `Creator` / `Voter` / `Admin` |
+| `X-User-Name` | `name` | Tên hiển thị người vote (Đạt lưu vào `VoterName`) |
 
 Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString();`
 
