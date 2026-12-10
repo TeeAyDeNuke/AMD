@@ -1,12 +1,16 @@
 // Mọi request từ Frontend đều đi qua Ocelot API Gateway (/gateway/...)
 const API_BASE = "/gateway";
 const AUTH_STORAGE_KEY = "amd201_auth";
+const THEME_KEY = "amd201_theme";
 
 const state = {
     surveys: [],
     currentSurvey: null,
     auth: loadAuth(),
-    authMode: "login" // "login" | "register"
+    authMode: "login",
+    filter: "all",       // "all" | "open" | "closed" | "mine"
+    searchQuery: "",
+    editingSurveyId: null
 };
 
 function loadAuth() {
@@ -26,6 +30,338 @@ function saveAuth(auth) {
         localStorage.removeItem(AUTH_STORAGE_KEY);
     }
     renderAuthUI();
+}
+
+// --- Theme (Sáng / Tối) ---
+function applyTheme(theme) {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem(THEME_KEY, theme);
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+}
+
+function initTheme() {
+    applyTheme(localStorage.getItem(THEME_KEY) || "light");
+    document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+        const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+        applyTheme(next);
+    });
+}
+
+// --- Tìm kiếm & Bộ lọc ---
+function initFilters() {
+    const searchInput = document.getElementById("searchInput");
+    const filterTabs = document.getElementById("filterTabs");
+
+    searchInput?.addEventListener("input", (e) => {
+        state.searchQuery = e.target.value.trim().toLowerCase();
+        renderSurveyGrid();
+    });
+
+    filterTabs?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".tab-btn");
+        if (!btn) return;
+        state.filter = btn.dataset.filter;
+        filterTabs.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+        renderSurveyGrid();
+    });
+}
+
+// --- Live Preview, Hạn đóng & Chỉnh sửa khảo sát ---
+function toDatetimeLocal(date) {
+    const d = new Date(date);
+    if (Number.isNaN(d.getTime())) return "";
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function updateCreatePreview() {
+    const title = els.titleInput.value.trim();
+    const desc = els.descInput.value.trim();
+    const multi = els.multiInput.checked;
+    const expiryToggle = document.getElementById("expiryToggle");
+    const expiresAtInput = document.getElementById("expiresAtInput");
+
+    const counter = document.getElementById("titleCounter");
+    if (counter) counter.textContent = `${els.titleInput.value.length} / 200`;
+
+    document.getElementById("previewTitle").textContent = title || "Tiêu đề câu hỏi sẽ hiện ở đây";
+    document.getElementById("previewDesc").textContent = desc;
+    document.getElementById("previewModeBadge").textContent = multi ? "Chọn nhiều đáp án" : "Chọn 1 đáp án";
+
+    const expiryBadge = document.getElementById("previewExpiryBadge");
+    if (expiryBadge) {
+        if (expiryToggle?.checked && expiresAtInput?.value) {
+            expiryBadge.textContent = `Đóng lúc ${formatDate(expiresAtInput.value)}`;
+            expiryBadge.classList.remove("hidden");
+        } else {
+            expiryBadge.classList.add("hidden");
+        }
+    }
+
+    const previewOptions = document.getElementById("previewOptions");
+    if (!previewOptions) return;
+    const vals = Array.from(els.optionsContainer.querySelectorAll("input")).map((i, idx) =>
+        i.value.trim() || `Lựa chọn ${idx + 1}`
+    );
+    previewOptions.innerHTML = vals.map(v => `
+        <div class="preview-option">
+            <span class="preview-dot ${multi ? "checkbox" : ""}"></span>
+            <span>${escapeHtml(v)}</span>
+        </div>
+    `).join("");
+}
+
+function openEditSurvey(survey) {
+    if (!state.auth) {
+        showToast("Vui lòng đăng nhập để sửa khảo sát!", true);
+        openAuthModal("login");
+        return;
+    }
+    state.editingSurveyId = survey.id;
+    els.createForm.reset();
+    document.getElementById("createFormTitle").textContent = `Chỉnh sửa khảo sát #${survey.id}`;
+    document.getElementById("createSubmitBtn").textContent = "Lưu thay đổi";
+
+    els.titleInput.value = survey.title || "";
+    els.descInput.value = survey.description || "";
+    els.multiInput.checked = Boolean(survey.allowMultipleChoice);
+
+    const expiryToggle = document.getElementById("expiryToggle");
+    const expiryBox = document.getElementById("expiryBox");
+    const expiresAtInput = document.getElementById("expiresAtInput");
+    if (survey.expiresAt) {
+        expiryToggle.checked = true;
+        expiryBox.classList.remove("hidden");
+        expiresAtInput.value = toDatetimeLocal(survey.expiresAt);
+    } else {
+        expiryToggle.checked = false;
+        expiryBox.classList.add("hidden");
+        expiresAtInput.value = "";
+    }
+
+    els.optionsContainer.innerHTML = "";
+    (survey.options || []).forEach((o, i) => addOptionInput(`Lựa chọn ${i + 1}`, o.optionText));
+    if ((survey.options || []).length < 2) {
+        addOptionInput("Lựa chọn 1");
+        addOptionInput("Lựa chọn 2");
+    }
+
+    updateCreatePreview();
+    showView("create");
+}
+
+function initCreateEnhancements() {
+    const expiryToggle = document.getElementById("expiryToggle");
+    const expiryBox = document.getElementById("expiryBox");
+    const expiresAtInput = document.getElementById("expiresAtInput");
+
+    [els.titleInput, els.descInput, els.multiInput, expiresAtInput].forEach(el => {
+        el?.addEventListener("input", updateCreatePreview);
+        el?.addEventListener("change", updateCreatePreview);
+    });
+
+    expiryToggle?.addEventListener("change", () => {
+        expiryBox?.classList.toggle("hidden", !expiryToggle.checked);
+        if (expiryToggle.checked && !expiresAtInput.value) {
+            expiresAtInput.value = toDatetimeLocal(Date.now() + 24 * 3600 * 1000);
+        }
+        updateCreatePreview();
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const hours = Number(btn.dataset.hours || 24);
+            expiresAtInput.value = toDatetimeLocal(Date.now() + hours * 3600 * 1000);
+            updateCreatePreview();
+        });
+    });
+
+    document.getElementById("editSurveyBtn")?.addEventListener("click", () => {
+        if (state.currentSurvey) openEditSurvey(state.currentSurvey);
+    });
+}
+
+// --- Màn hình Xuất bản thành công + QR ---
+let lastCreatedSurvey = null;
+
+function showCreatedView(survey) {
+    lastCreatedSurvey = survey;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?poll=${survey.id}`;
+    document.getElementById("createdTitle").textContent = survey.title;
+    document.getElementById("createdShareLink").textContent = shareUrl;
+
+    const canvas = document.getElementById("createdQrCanvas");
+    if (canvas && window.QRCode) {
+        window.QRCode.toCanvas(canvas, shareUrl, { width: 150, margin: 1 }, () => { });
+    }
+    showView("created");
+}
+
+function initCreatedView() {
+    document.getElementById("copyCreatedLinkBtn")?.addEventListener("click", async () => {
+        const link = document.getElementById("createdShareLink")?.textContent || "";
+        try {
+            await navigator.clipboard.writeText(link);
+            showToast("Đã sao chép link khảo sát!");
+        } catch {
+            showToast("Link: " + link);
+        }
+    });
+
+    document.getElementById("createdOpenPollBtn")?.addEventListener("click", () => {
+        if (lastCreatedSurvey) openSurvey(lastCreatedSurvey.id);
+    });
+
+    document.getElementById("createdViewResultsBtn")?.addEventListener("click", async () => {
+        if (!lastCreatedSurvey) return;
+        await openSurvey(lastCreatedSurvey.id);
+        await showResults(lastCreatedSurvey.id);
+    });
+
+    document.getElementById("createdBackListBtn")?.addEventListener("click", () => {
+        showView("list");
+        loadSurveys();
+    });
+}
+
+// --- Bước 5: Đếm ngược, Auto-refresh & Xuất CSV ---
+let countdownTimer = null;
+let autoRefreshTimer = null;
+let lastResultsData = null;
+
+function formatCountdown(iso) {
+    if (!iso) return "";
+    const diff = new Date(iso).getTime() - Date.now();
+    if (Number.isNaN(diff)) return "";
+    if (diff <= 0) return "Đã hết hạn";
+    const mins = Math.floor(diff / 60000);
+    const days = Math.floor(mins / 1440);
+    const hrs = Math.floor((mins % 1440) / 60);
+    const remMins = mins % 60;
+    if (days > 0) return `Còn ${days} ngày ${hrs} giờ`;
+    if (hrs > 0) return `Còn ${hrs} giờ ${remMins} phút`;
+    return `Còn ${Math.max(1, remMins)} phút`;
+}
+
+function stopDetailTimers() {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = null;
+    const autoBtn = document.getElementById("autoRefreshBtn");
+    if (autoBtn) autoBtn.textContent = "Tự động: Tắt";
+}
+
+function startCountdown(survey) {
+    clearInterval(countdownTimer);
+    const badge = document.getElementById("detailCountdownBadge");
+    if (!badge) return;
+    if (!survey?.expiresAt || isSurveyClosed(survey)) {
+        badge.classList.add("hidden");
+        return;
+    }
+    const update = () => {
+        const txt = formatCountdown(survey.expiresAt);
+        badge.textContent = `⏱ ${txt}`;
+        badge.classList.remove("hidden");
+        if (txt === "Đã hết hạn") {
+            clearInterval(countdownTimer);
+            openSurvey(survey.id);
+        }
+    };
+    update();
+    countdownTimer = setInterval(update, 30000);
+}
+
+function exportResultsCsv() {
+    if (!state.currentSurvey || !lastResultsData) {
+        showToast("Chưa có dữ liệu kết quả để xuất.", true);
+        return;
+    }
+    const countMap = new Map((lastResultsData.results || []).map(r => [r.optionId, r]));
+    const rows = [["Lựa chọn", "Số phiếu", "Tỷ lệ (%)"]];
+    (state.currentSurvey.options || []).forEach(opt => {
+        const stat = countMap.get(opt.id) || { count: 0, percent: 0 };
+        rows.push([`"${String(opt.optionText).replaceAll('"', '""')}"`, stat.count, stat.percent]);
+    });
+    const csv = "\uFEFF" + rows.map(r => r.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `ket-qua-khao-sat-${state.currentSurvey.id}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+function initDetailEnhancements() {
+    document.getElementById("exportCsvBtn")?.addEventListener("click", exportResultsCsv);
+
+    document.getElementById("autoRefreshBtn")?.addEventListener("click", (e) => {
+        const btn = e.currentTarget;
+        if (autoRefreshTimer) {
+            clearInterval(autoRefreshTimer);
+            autoRefreshTimer = null;
+            btn.textContent = "Tự động: Tắt";
+            return;
+        }
+        if (!state.currentSurvey || isSurveyClosed(state.currentSurvey)) {
+            showToast("Khảo sát đã đóng, không cần tự động cập nhật.");
+            return;
+        }
+        btn.textContent = "Tự động: Bật (10s)";
+        autoRefreshTimer = setInterval(() => {
+            if (state.currentSurvey && !els.resultsBox.classList.contains("hidden")) {
+                showResults(state.currentSurvey.id);
+            }
+        }, 10000);
+    });
+}
+
+// --- Bước 6: Confirm Modal & Phân quyền UI ---
+function showConfirmModal({ title, message, confirmText = "Xác nhận", isDanger = false }) {
+    return new Promise(resolve => {
+        const modal = document.getElementById("confirmModal");
+        const titleEl = document.getElementById("confirmTitle");
+        const msgEl = document.getElementById("confirmMessage");
+        const okBtn = document.getElementById("confirmOkBtn");
+        const cancelBtn = document.getElementById("confirmCancelBtn");
+
+        titleEl.textContent = title;
+        msgEl.textContent = message;
+        okBtn.textContent = confirmText;
+        okBtn.className = `btn ${isDanger ? "btn-danger" : "btn-warning"}`;
+        modal.classList.remove("hidden");
+
+        const cleanup = (result) => {
+            modal.classList.add("hidden");
+            okBtn.removeEventListener("click", onOk);
+            cancelBtn.removeEventListener("click", onCancel);
+            modal.removeEventListener("click", onBackdrop);
+            resolve(result);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+        modal.addEventListener("click", onBackdrop);
+    });
+}
+
+function canModifySurvey(survey) {
+    if (!state.auth || !survey) return false;
+    if (String(state.auth.role || "").toLowerCase() === "admin") return true;
+    if (!survey.createdBy) return true;
+    return survey.createdBy === state.auth.userId;
+}
+
+function updateDetailActionPermissions(survey) {
+    const canEdit = canModifySurvey(survey);
+    const closed = isSurveyClosed(survey);
+    document.getElementById("editSurveyBtn")?.classList.toggle("hidden", !canEdit || closed);
+    els.closeSurveyBtn.classList.toggle("hidden", !canEdit || closed);
+    els.deleteSurveyBtn.classList.toggle("hidden", !canEdit);
 }
 
 const els = {
@@ -89,8 +425,10 @@ function showToast(msg, isError = false) {
 }
 
 function showView(viewName) {
+    if (viewName !== "detail") stopDetailTimers();
     els.listView.classList.toggle("hidden", viewName !== "list");
     els.createView.classList.toggle("hidden", viewName !== "create");
+    document.getElementById("createdView")?.classList.toggle("hidden", viewName !== "created");
     els.detailView.classList.toggle("hidden", viewName !== "detail");
 }
 
@@ -122,6 +460,9 @@ function renderAuthUI() {
         els.authStatus.classList.add("hidden");
         els.openAuthBtn.classList.remove("hidden");
     }
+    const isVoterOnly = state.auth && String(state.auth.role || "").toLowerCase() === "voter";
+    els.openCreateBtn.classList.toggle("hidden", Boolean(isVoterOnly));
+    if (state.currentSurvey) updateDetailActionPermissions(state.currentSurvey);
 }
 
 function openAuthModal(mode = "login") {
@@ -212,30 +553,69 @@ async function loadSurveys() {
 }
 
 function renderSurveyGrid() {
-    if (!state.surveys.length) {
-        els.surveyGrid.innerHTML = `<div class="card"><p class="muted">Chưa có khảo sát nào. Hãy bấm <b>+ Tạo khảo sát</b> để bắt đầu!</p></div>`;
+    // Cập nhật KPI
+    const total = state.surveys.length;
+    const closedCount = state.surveys.filter(s => isSurveyClosed(s)).length;
+    const openCount = total - closedCount;
+    const kpiTotal = document.getElementById("kpiTotal");
+    const kpiOpen = document.getElementById("kpiOpen");
+    const kpiClosed = document.getElementById("kpiClosed");
+    if (kpiTotal) kpiTotal.textContent = total;
+    if (kpiOpen) kpiOpen.textContent = openCount;
+    if (kpiClosed) kpiClosed.textContent = closedCount;
+
+    // Lọc theo tab & từ khóa
+    const filtered = state.surveys.filter(s => {
+        const closed = isSurveyClosed(s);
+        if (state.filter === "open" && closed) return false;
+        if (state.filter === "closed" && !closed) return false;
+        if (state.filter === "mine") {
+            if (!state.auth || s.createdBy !== state.auth.userId) return false;
+        }
+        if (state.searchQuery) {
+            const haystack = `${s.title} ${s.description || ""}`.toLowerCase();
+            if (!haystack.includes(state.searchQuery)) return false;
+        }
+        return true;
+    });
+
+    if (!filtered.length) {
+        const msg = state.filter === "mine" && !state.auth
+            ? "Hãy đăng nhập để xem các khảo sát do bạn tạo."
+            : total === 0
+                ? "Chưa có khảo sát nào. Hãy bấm <b>+ Tạo khảo sát</b> để bắt đầu!"
+                : "Không tìm thấy khảo sát nào khớp với bộ lọc hiện tại.";
+        els.surveyGrid.innerHTML = `<div class="card"><p class="muted">${msg}</p></div>`;
         return;
     }
 
     els.surveyGrid.innerHTML = "";
-    state.surveys.forEach(s => {
+    filtered.forEach(s => {
         const closed = isSurveyClosed(s);
+        const statusHtml = closed
+            ? `<span class="badge badge-closed">Đã đóng</span>`
+            : `<span class="badge badge-open"><span class="live-dot"></span>Đang mở</span>`;
+        const expiryHtml = s.expiresAt
+            ? `<span class="muted" style="font-size:0.78rem;">Hạn: ${formatDate(s.expiresAt)}</span>`
+            : "";
+
         const card = document.createElement("div");
         card.className = "card survey-card";
         card.innerHTML = `
-      <div>
-        <div class="badge-group">
-          <span class="badge">${s.allowMultipleChoice ? "Chọn nhiều" : "Chọn 1"}</span>
-          <span class="badge ${closed ? "badge-closed" : "badge-open"}">${closed ? "Đã đóng" : "Đang mở"}</span>
-        </div>
-        <h3>${escapeHtml(s.title)}</h3>
-        <p class="muted">${escapeHtml(s.description || "Bấm để tham gia bình chọn")}</p>
-      </div>
-      <div class="survey-card-footer">
-        <span>${(s.options || []).length} lựa chọn</span>
-        <span>Mở →</span>
-      </div>
-    `;
+          <div>
+            <div class="badge-group" style="margin-bottom:8px;">
+              <span class="badge">${s.allowMultipleChoice ? "Chọn nhiều" : "Chọn 1"}</span>
+              ${statusHtml}
+            </div>
+            <h3>${escapeHtml(s.title)}</h3>
+            <p class="muted">${escapeHtml(s.description || "Bấm để tham gia bình chọn")}</p>
+            ${expiryHtml}
+          </div>
+          <div class="survey-card-footer">
+            <span>${(s.options || []).length} lựa chọn</span>
+            <span>Mở →</span>
+          </div>
+        `;
         card.addEventListener("click", () => openSurvey(s.id));
         els.surveyGrid.appendChild(card);
     });
@@ -243,34 +623,44 @@ function renderSurveyGrid() {
 
 // --- Tạo khảo sát ---
 function resetCreateForm() {
+    state.editingSurveyId = null;
     els.createForm.reset();
+    document.getElementById("createFormTitle").textContent = "Tạo khảo sát mới";
+    document.getElementById("createSubmitBtn").textContent = "Xuất bản khảo sát";
+    document.getElementById("expiryBox")?.classList.add("hidden");
     els.optionsContainer.innerHTML = "";
     addOptionInput("Lựa chọn 1");
     addOptionInput("Lựa chọn 2");
     addOptionInput("Lựa chọn 3");
+    updateCreatePreview();
 }
 
-function addOptionInput(placeholder = "Nhập đáp án...") {
+function addOptionInput(placeholder = "Nhập đáp án...", initialValue = "") {
     const row = document.createElement("div");
     row.className = "option-input-row";
     row.innerHTML = `
-    <input type="text" placeholder="${placeholder}" />
-    <button type="button" class="btn btn-ghost btn-sm" title="Xóa đáp án">✕</button>
-  `;
+      <input type="text" placeholder="${placeholder}" />
+      <button type="button" class="btn btn-ghost btn-sm" title="Xóa đáp án">✕</button>
+    `;
+    const input = row.querySelector("input");
+    input.value = initialValue;
+    input.addEventListener("input", updateCreatePreview);
     row.querySelector("button").addEventListener("click", () => {
         if (els.optionsContainer.children.length > 2) {
             row.remove();
+            updateCreatePreview();
         } else {
             showToast("Cần tối thiểu 2 lựa chọn!", true);
         }
     });
     els.optionsContainer.appendChild(row);
+    updateCreatePreview();
 }
 
 els.createForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!state.auth) {
-        showToast("Vui lòng đăng nhập để tạo khảo sát!", true);
+        showToast("Vui lòng đăng nhập để tiếp tục!", true);
         openAuthModal("login");
         return;
     }
@@ -287,15 +677,40 @@ els.createForm.addEventListener("submit", async (e) => {
         return;
     }
 
+    const lowerSet = new Set(options.map(o => o.optionText.toLowerCase()));
+    if (lowerSet.size !== options.length) {
+        showToast("Các đáp án không được trùng nội dung!", true);
+        return;
+    }
+
+    const expiryToggle = document.getElementById("expiryToggle");
+    const expiresAtInput = document.getElementById("expiresAtInput");
+    const expiresAt = expiryToggle?.checked && expiresAtInput?.value
+        ? new Date(expiresAtInput.value).toISOString()
+        : null;
+
+    const isEdit = Boolean(state.editingSurveyId);
+    const path = isEdit ? `/surveys/${state.editingSurveyId}` : "/surveys";
+    const method = isEdit ? "PUT" : "POST";
+
+    const submitBtn = document.getElementById("createSubmitBtn");
+    if (submitBtn) submitBtn.disabled = true;
     try {
-        const created = await apiFetch("/surveys", {
-            method: "POST",
-            body: JSON.stringify({ title, description, allowMultipleChoice, options })
+        const saved = await apiFetch(path, {
+            method,
+            body: JSON.stringify({ title, description, allowMultipleChoice, expiresAt, options })
         });
-        showToast("Tạo khảo sát thành công!");
-        await openSurvey(created.id);
+        state.editingSurveyId = null;
+        showToast(isEdit ? "Đã cập nhật khảo sát!" : "Tạo khảo sát thành công!");
+        if (isEdit) {
+            await openSurvey(saved.id);
+        } else {
+            showCreatedView(saved);
+        }
     } catch (err) {
         showToast(err.message, true);
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
     }
 });
 
@@ -317,8 +732,10 @@ async function openSurvey(id) {
         els.detailDate.textContent = formatDate(survey.createdAt);
 
         els.closedBanner.classList.toggle("hidden", !closed);
-        els.closeSurveyBtn.classList.toggle("hidden", closed);
+        updateDetailActionPermissions(survey);
         els.voteAgainBtn.classList.toggle("hidden", closed);
+        document.getElementById("finalWinnerBanner")?.classList.add("hidden");
+        startCountdown(survey);
 
         renderVoteOptions(survey);
         showView("detail");
@@ -369,6 +786,8 @@ els.voteForm.addEventListener("submit", async (e) => {
         return;
     }
 
+    const submitBtn = els.voteForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
     try {
         await apiFetch("/votes", {
             method: "POST",
@@ -383,6 +802,8 @@ els.voteForm.addEventListener("submit", async (e) => {
         await showResults(state.currentSurvey.id);
     } catch (err) {
         showToast(err.message, true);
+    } finally {
+        if (submitBtn) submitBtn.disabled = false;
     }
 });
 
@@ -393,24 +814,45 @@ async function showResults(surveyId) {
 
     try {
         const data = await apiFetch(`/votes/results/${surveyId}`);
+        lastResultsData = data;
         const countMap = new Map((data.results || []).map(r => [r.optionId, r]));
-        els.totalVotesBadge.textContent = `${data.totalVotes} lượt chọn`;
+        const votersText = typeof data.totalVoters === "number" ? ` · ${data.totalVoters} người tham gia` : "";
+        els.totalVotesBadge.textContent = `${data.totalVotes} lượt chọn${votersText}`;
+
+        const options = state.currentSurvey.options || [];
+        const maxCount = Math.max(0, ...options.map(o => (countMap.get(o.id)?.count || 0)));
 
         els.resultsList.innerHTML = "";
-        (state.currentSurvey.options || []).forEach(opt => {
+        options.forEach((opt, idx) => {
             const stat = countMap.get(opt.id) || { count: 0, percent: 0 };
+            const isLeader = maxCount > 0 && stat.count === maxCount;
             const item = document.createElement("div");
             item.innerHTML = `
-        <div class="result-item-head">
-          <span>${escapeHtml(opt.optionText)}</span>
-          <span>${stat.count} phiếu (${stat.percent}%)</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-bar" style="width: ${stat.percent}%"></div>
-        </div>
-      `;
+              <div class="result-item-head">
+                <span>${isLeader ? "🏆 " : ""}${escapeHtml(opt.optionText)}</span>
+                <span class="tabular-nums">${stat.count} phiếu (${stat.percent}%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-bar bar-${idx % 5}" style="width: ${stat.percent}%"></div>
+              </div>
+            `;
             els.resultsList.appendChild(item);
         });
+
+        // Banner kết quả chung cuộc khi khảo sát đã đóng
+        const finalBanner = document.getElementById("finalWinnerBanner");
+        if (finalBanner) {
+            const closed = isSurveyClosed(state.currentSurvey);
+            if (closed && maxCount > 0) {
+                const winner = options.find(o => (countMap.get(o.id)?.count || 0) === maxCount);
+                const winStat = countMap.get(winner.id);
+                document.getElementById("finalBannerSub").textContent =
+                    `Dẫn đầu: "${winner.optionText}" (${winStat.percent}% · ${winStat.count} phiếu / ${data.totalVotes} tổng lượt chọn)`;
+                finalBanner.classList.remove("hidden");
+            } else {
+                finalBanner.classList.add("hidden");
+            }
+        }
     } catch (err) {
         els.resultsList.innerHTML = `<p class="muted">Không tải được kết quả: ${escapeHtml(err.message)}</p>`;
         showToast(err.message, true);
@@ -526,13 +968,23 @@ els.closeSurveyBtn.addEventListener("click", async () => {
         openAuthModal("login");
         return;
     }
-    if (!confirm(`Đóng khảo sát "${state.currentSurvey.title}"? Sau khi đóng sẽ không nhận thêm bình chọn.`)) return;
+    const ok = await showConfirmModal({
+        title: "Đóng khảo sát?",
+        message: `Đóng khảo sát "${state.currentSurvey.title}"? Sau khi đóng sẽ không nhận thêm bình chọn.`,
+        confirmText: "Đóng khảo sát",
+        isDanger: false
+    });
+    if (!ok) return;
+
+    els.closeSurveyBtn.disabled = true;
     try {
         await apiFetch(`/surveys/${state.currentSurvey.id}/close`, { method: "POST" });
         showToast("Đã đóng khảo sát!");
         await openSurvey(state.currentSurvey.id);
     } catch (err) {
         showToast(err.message, true);
+    } finally {
+        els.closeSurveyBtn.disabled = false;
     }
 });
 
@@ -543,7 +995,15 @@ els.deleteSurveyBtn.addEventListener("click", async () => {
         openAuthModal("login");
         return;
     }
-    if (!confirm(`Xóa khảo sát "${state.currentSurvey.title}"?`)) return;
+    const ok = await showConfirmModal({
+        title: "Xóa khảo sát?",
+        message: `Bạn chắc chắn muốn xóa vĩnh viễn "${state.currentSurvey.title}" và toàn bộ phiếu bầu?`,
+        confirmText: "Xóa vĩnh viễn",
+        isDanger: true
+    });
+    if (!ok) return;
+
+    els.deleteSurveyBtn.disabled = true;
     try {
         await apiFetch(`/surveys/${state.currentSurvey.id}`, { method: "DELETE" });
         await apiFetch(`/votes/survey/${state.currentSurvey.id}`, { method: "DELETE" }).catch(() => { });
@@ -551,12 +1011,19 @@ els.deleteSurveyBtn.addEventListener("click", async () => {
         els.backToListBtn.click();
     } catch (err) {
         showToast(err.message, true);
+    } finally {
+        els.deleteSurveyBtn.disabled = false;
     }
 });
 
 // Khởi chạy
 (function init() {
     renderAuthUI();
+    initTheme();
+    initFilters();
+    initCreateEnhancements();
+    initCreatedView();
+    initDetailEnhancements();
     const params = new URLSearchParams(window.location.search);
     const pollId = params.get("poll");
     if (pollId) {
