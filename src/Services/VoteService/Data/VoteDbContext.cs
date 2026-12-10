@@ -11,7 +11,16 @@ public class VoteDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<Vote>()
-            .HasIndex(v => v.SurveyId);
+        var vote = modelBuilder.Entity<Vote>();
+
+        vote.Property(v => v.VoterId)
+            .IsRequired()
+            .HasMaxLength(128);
+
+        vote.HasIndex(v => v.SurveyId);
+
+        // Một người không thể chọn cùng một đáp án hai lần trong một survey.
+        vote.HasIndex(v => new { v.SurveyId, v.VoterId, v.OptionId })
+            .IsUnique();
     }
 }

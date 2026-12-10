@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VoteService.Clients;
 using VoteService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -9,6 +10,14 @@ builder.Services.AddSwaggerGen();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=storage/vote.db";
 builder.Services.AddDbContext<VoteDbContext>(options => options.UseSqlite(connectionString));
+
+// Typed HttpClient gọi PollService (địa chỉ lấy từ Services:PollService, Docker ghi đè bằng biến môi trường)
+var pollServiceUrl = builder.Configuration["Services:PollService"] ?? "http://localhost:1234";
+builder.Services.AddHttpClient<IPollServiceClient, PollServiceClient>(client =>
+{
+    client.BaseAddress = new Uri(pollServiceUrl.TrimEnd('/') + "/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
 
 builder.Services.AddCors(options =>
 {
