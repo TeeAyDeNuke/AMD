@@ -1,5 +1,6 @@
 using IdentityService.Data;
 using IdentityService.Services;
+using IdentityService.Models;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,20 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
     db.Database.EnsureCreated();
+
+    var adminUser = builder.Configuration["SeedAdmin:Username"] ?? "admin";
+    var adminPass = builder.Configuration["SeedAdmin:Password"] ?? "admin123";
+    if (!db.Users.Any(u => u.Username.ToLower() == adminUser.ToLower()))
+    {
+        db.Users.Add(new User
+        {
+            Username = adminUser,
+            PasswordHash = PasswordHelper.Hash(adminPass),
+            Role = "Admin",
+            CreatedAt = DateTime.UtcNow
+        });
+        db.SaveChanges();
+    }
 }
 
 app.UseSwagger();
