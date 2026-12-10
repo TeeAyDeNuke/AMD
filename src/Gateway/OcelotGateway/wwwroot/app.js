@@ -37,7 +37,7 @@ function applyTheme(theme) {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem(THEME_KEY, theme);
     const btn = document.getElementById("themeToggleBtn");
-    if (btn) btn.textContent = theme === "dark" ? "☀️" : "🌙";
+    if (btn) btn.textContent = theme === "dark" ? "Chế độ sáng" : "Chế độ tối";
 }
 
 function initTheme() {
@@ -262,7 +262,7 @@ function startCountdown(survey) {
     }
     const update = () => {
         const txt = formatCountdown(survey.expiresAt);
-        badge.textContent = `⏱ ${txt}`;
+        badge.textContent = `${txt}`;
         badge.classList.remove("hidden");
         if (txt === "Đã hết hạn") {
             clearInterval(countdownTimer);
@@ -800,6 +800,8 @@ els.voteForm.addEventListener("submit", async (e) => {
             })
         });
         localStorage.setItem(`voted_survey_${state.auth?.userId || "anon"}_${state.currentSurvey.id}`, "1");
+        // Nhớ đáp án đã chọn để biểu đồ hiện "Bạn chọn ..., giống ...%"
+        localStorage.setItem(`voted_choice_${state.auth?.userId || "anon"}_${state.currentSurvey.id}`, JSON.stringify(selected));
         showToast("Đã ghi nhận bình chọn!");
         await showResults(state.currentSurvey.id);
     } catch (err) {
@@ -813,6 +815,7 @@ async function showResults(surveyId) {
     els.voteForm.classList.add("hidden");
     els.resultsBox.classList.remove("hidden");
     els.resultsList.innerHTML = `<p class="muted">Đang tải thống kê...</p>`;
+    document.getElementById("resultsChart")?.replaceChildren();
 
     try {
         const data = await apiFetch(`/votes/results/${surveyId}`);
@@ -831,7 +834,7 @@ async function showResults(surveyId) {
             const item = document.createElement("div");
             item.innerHTML = `
               <div class="result-item-head">
-                <span>${isLeader ? "🏆 " : ""}${escapeHtml(opt.optionText)}</span>
+                <span>${escapeHtml(opt.optionText)}${isLeader ? '<span class="leader-tag">Dẫn đầu</span>' : ""}</span>
                 <span class="tabular-nums">${stat.count} phiếu (${stat.percent}%)</span>
               </div>
               <div class="progress-track">
@@ -840,6 +843,19 @@ async function showResults(surveyId) {
             `;
             els.resultsList.appendChild(item);
         });
+
+        // Biểu đồ tròn / cột (charts.js). Nếu không nạp được charts.js thì vẫn còn danh sách thanh ở trên.
+        if (window.renderResultsChart) {
+            let myChoice = [];
+            try {
+                myChoice = JSON.parse(localStorage.getItem(`voted_choice_${state.auth?.userId || "anon"}_${surveyId}`) || "[]");
+            } catch { myChoice = []; }
+            window.renderResultsChart(
+                document.getElementById("resultsChart"),
+                options.map(o => ({ label: o.optionText, count: countMap.get(o.id)?.count || 0 })),
+                { myIndexes: myChoice.map(id => options.findIndex(o => o.id === id)).filter(i => i >= 0) }
+            );
+        }
 
         // Banner kết quả chung cuộc khi khảo sát đã đóng
         const finalBanner = document.getElementById("finalWinnerBanner");
