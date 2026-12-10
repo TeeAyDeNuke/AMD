@@ -4,10 +4,10 @@
 
 ## Thuộc phần nào?
 
-- [ ] Gateway / DevOps (Lead)
-- [ ] PollService (A)
-- [ ] VoteService (B)
-- [ ] IdentityService / Frontend (C)
+- [ ] Gateway / DevOps (Long)
+- [ ] PollService (Bách)
+- [ ] VoteService (Đạt)
+- [ ] IdentityService / Frontend (Tường)
 
 ## Kiểm tra trước khi tạo PR
 
