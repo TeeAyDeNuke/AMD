@@ -110,7 +110,7 @@ async function loadMine() {
         <td class="num">${s.totalVoters}</td>
         <td>${formatDate(s.expiresAt)}</td>
         <td class="row-actions">
-          <a class="btn btn-primary btn-sm" href="voters.html?id=${s.id}">Xem người vote</a>
+          <a class="btn btn-primary btn-sm" href="voters.html?id=${s.id}">Xem thống kê</a>
           ${closeBtn}
           <button class="btn btn-danger btn-sm" data-act="delete" data-id="${s.id}">Xóa</button>
         </td>

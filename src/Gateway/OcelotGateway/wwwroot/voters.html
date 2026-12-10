@@ -3,44 +3,68 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ai đã vote — AMD201 Poll & Survey</title>
+  <title>Thống kê khảo sát — Poll &amp; Survey Builder</title>
   <link rel="stylesheet" href="style.css" />
   <script>if (localStorage.getItem("amd201_theme") === "dark") document.documentElement.classList.add("dark");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    .back-link { display: inline-block; font-weight: 600; color: var(--primary); text-decoration: none; margin-bottom: 12px; }
+    .survey-pick { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+    .survey-pick select { min-height: 44px; min-width: 260px; max-width: 420px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+    .kpi-grid.four { grid-template-columns: repeat(4, 1fr); }
+    .kpi-note { font-size: 0.82rem; color: var(--muted); }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; margin-bottom: 20px; }
+    .stats-row > .card { flex: 1 1 380px; min-width: 0; }
+    .stats-row > .time-card { flex: 999 1 520px; display: flex; flex-direction: column; }
+    .card-title { margin: 0 0 14px; font-size: 1.1rem; font-weight: 600; }
+    .time-card .bars { flex: 1; min-height: 190px; }
+    .table-card { padding: 0; overflow: hidden; }
+    .table-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; flex-wrap: wrap; }
     .table-wrap { overflow-x: auto; }
-    table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 480px; }
-    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: var(--surface-low); }
-    table.data td { padding: 12px 14px; border-top: 1px solid var(--border); }
-    .two-col { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-    .col-results { flex: 1 1 320px; min-width: 0; }
-    .col-voters { flex: 999 1 420px; min-width: 0; }
-    .note { background: var(--surface-low); border: 1px solid var(--warning); color: var(--text); border-radius: 12px; padding: 12px 16px; font-size: .9rem; }
-    .status-closed { background: var(--surface-low); color: var(--muted); }
+    table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 520px; }
+    table.data th { text-align: left; font-size: 0.82rem; font-weight: 600; color: var(--muted); padding: 10px 20px; border-top: 1px solid var(--border); }
+    table.data td { padding: 10px 20px; border-top: 1px solid var(--border); }
+    table.data td.time { color: var(--muted); text-align: right; white-space: nowrap; }
+    table.data th.time { text-align: right; }
+    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+    .note { background: var(--surface-low); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: 8px; padding: 12px 16px; }
+    @media (max-width: 760px) { .kpi-grid.four { grid-template-columns: 1fr 1fr; } }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="./" class="brand">
-        <span class="brand-badge">AMD201</span>
-        <span>Poll &amp; Survey Builder</span>
-      </a>
+      <a href="./" class="brand"><span>Poll &amp; Survey Builder</span></a>
       <div class="topbar-actions">
-        <a class="btn btn-ghost btn-sm" href="dashboard.html">← Dashboard</a>
+        <a class="btn btn-ghost btn-sm" href="./">Khảo sát</a>
+        <a class="btn btn-ghost btn-sm" href="dashboard.html">Dashboard</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="themeToggleBtn">Chế độ tối</button>
+        <span id="userName" class="muted"></span>
       </div>
     </div>
   </header>
 
   <main class="container main-content">
     <div id="toast" class="toast hidden"></div>
-    <div id="head"></div>
-    <div id="content"><p class="muted">Đang tải...</p></div>
+    <a href="dashboard.html" class="back-link">← Dashboard</a>
+    <div class="section-header">
+      <div>
+        <h1>Thống kê</h1>
+        <p class="muted" id="surveyTitle">Đang tải...</p>
+      </div>
+      <label class="survey-pick">Khảo sát
+        <select id="surveySelect" aria-label="Chọn khảo sát"></select>
+      </label>
+    </div>
+    <div id="content"></div>
   </main>
 
   <footer class="footer">
-    <div class="container">AMD201 — Nhóm 1 • Chi tiết người vote</div>
+    <div class="container">Poll &amp; Survey Builder · AMD201 Nhóm 1</div>
   </footer>
 
+  <script src="charts.js"></script>
   <script src="voters.js"></script>
 </body>
 </html>
