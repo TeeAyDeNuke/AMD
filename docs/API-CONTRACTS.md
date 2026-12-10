@@ -14,17 +14,19 @@ Mọi thay đổi file này phải qua Long, vì nó ảnh hưởng nhiều serv
 | DELETE | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | Có sẵn |
 | POST | `/gateway/votes` | VoteService `/api/votes` | Có | Có sẵn |
 | GET | `/gateway/votes/results/{surveyId}` | VoteService `/api/votes/results/{surveyId}` | Không | Có sẵn |
-| POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | TODO (Tường) |
-| POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | TODO (Tường) |
+| GET | `/gateway/votes/survey/{id}/voters` | VoteService `/api/votes/survey/{id}/voters` | Có (chỉ chủ survey, khác → 403) | Gateway xong · chờ Đạt (D5) |
+| POST | `/gateway/auth/register` | IdentityService `/api/auth/register` | Không | Tường |
+| POST | `/gateway/auth/login` | IdentityService `/api/auth/login` | Không | Tường |
 
 ## Header Gateway gửi xuống service
 
-Với route cần JWT, Gateway đã kiểm tra token rồi mới chuyển tiếp, kèm 2 header:
+Với route cần JWT, Gateway đã kiểm tra token rồi mới chuyển tiếp, kèm 3 header:
 
 | Header | Lấy từ claim | Dùng để |
 |---|---|---|
 | `X-User-Id` | `sub` | Biết ai tạo survey, ai vote (Bách, Đạt dùng; **không cần tự đọc JWT**) |
 | `X-User-Role` | `role` | Phân quyền `Creator` / `Voter` / `Admin` |
+| `X-User-Name` | `name` | Tên hiển thị người vote (Đạt lưu vào `VoterName`) |
 
 Ví dụ trong controller: `var userId = Request.Headers["X-User-Id"].ToString();`
 

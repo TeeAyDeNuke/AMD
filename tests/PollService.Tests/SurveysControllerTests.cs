@@ -4,6 +4,7 @@ using PollService.Controllers;
 using PollService.Data;
 using PollService.DTOs;
 using PollService.Models;
+using Microsoft.AspNetCore.Http;
 
 namespace PollSurvey.Tests;
 
@@ -110,6 +111,108 @@ public class SurveysControllerTests
         var result = await controller.Delete(survey.Id);
 
         Assert.IsType<NoContentResult>(result);
+        Assert.Equal(0, await db.Surveys.CountAsync());
+    }
+    private static SurveysController CreateController(PollDbContext db, string? userId = null, string? role = null)
+    {
+        var controller = new SurveysController(db);
+        var httpContext = new DefaultHttpContext();
+        if (!string.IsNullOrEmpty(userId))
+            httpContext.Request.Headers["X-User-Id"] = userId;
+        if (!string.IsNullOrEmpty(role))
+            httpContext.Request.Headers["X-User-Role"] = role;
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+        return controller;
+    }
+
+    [Fact]
+    public async Task Update_ByOwner_UpdatesSurveySuccessfully()
+    {
+        await using var db = CreateDbContext();
+        var survey = new Survey
+        {
+            Title = "Tiêu đề cũ",
+            CreatedBy = "user-1",
+            Options = new List<Option> { new() { OptionText = "A" }, new() { OptionText = "B" } }
+        };
+        db.Surveys.Add(survey);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, userId: "user-1");
+        var expires = DateTime.UtcNow.AddDays(3);
+        var req = new UpdateSurveyRequest("Tiêu đề mới", "Mô tả mới", true, expires,
+            new List<CreateOptionRequest> { new("X"), new("Y"), new("Z") });
+
+        var result = await controller.Update(survey.Id, req);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var updated = Assert.IsType<Survey>(ok.Value);
+        Assert.Equal("Tiêu đề mới", updated.Title);
+        Assert.True(updated.AllowMultipleChoice);
+        Assert.Equal(3, updated.Options.Count);
+    }
+
+    [Fact]
+    public async Task Update_ByOtherUser_ReturnsForbid()
+    {
+        await using var db = CreateDbContext();
+        var survey = new Survey { Title = "Bài của user-1", CreatedBy = "user-1" };
+        db.Surveys.Add(survey);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, userId: "user-2");
+        var req = new UpdateSurveyRequest("Sửa trộm", null, false, null, null);
+
+        var result = await controller.Update(survey.Id, req);
+
+        Assert.IsType<ForbidResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task Close_ByOwner_SetsStatusToClosed()
+    {
+        await using var db = CreateDbContext();
+        var survey = new Survey { Title = "Khảo sát đang mở", Status = "Open", CreatedBy = "user-1" };
+        db.Surveys.Add(survey);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, userId: "user-1");
+        var result = await controller.Close(survey.Id);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var closed = Assert.IsType<Survey>(ok.Value);
+        Assert.Equal("Closed", closed.Status);
+    }
+
+    [Fact]
+    public async Task Close_ByOtherUser_ReturnsForbid()
+    {
+        await using var db = CreateDbContext();
+        var survey = new Survey { Title = "Khảo sát đang mở", Status = "Open", CreatedBy = "user-1" };
+        db.Surveys.Add(survey);
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, userId: "user-2");
+        var result = await controller.Close(survey.Id);
+
+        Assert.IsType<ForbidResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task Delete_ByOtherUser_ReturnsForbid_And_AdminCanDelete()
+    {
+        await using var db = CreateDbContext();
+        var survey = new Survey { Title = "Bài của user-1", CreatedBy = "user-1" };
+        db.Surveys.Add(survey);
+        await db.SaveChangesAsync();
+
+        var otherController = CreateController(db, userId: "user-2", role: "Creator");
+        var forbidResult = await otherController.Delete(survey.Id);
+        Assert.IsType<ForbidResult>(forbidResult);
+
+        var adminController = CreateController(db, userId: "admin-1", role: "Admin");
+        var deleteResult = await adminController.Delete(survey.Id);
+        Assert.IsType<NoContentResult>(deleteResult);
         Assert.Equal(0, await db.Surveys.CountAsync());
     }
 }
