@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VoteService.Controllers;
@@ -16,60 +17,206 @@ public class VotesControllerTests
         return new VoteDbContext(options);
     }
 
+    /// <summary>Tạo controller, giả lập header X-User-Id mà Gateway gắn vào.</summary>
+    private static VotesController CreateController(VoteDbContext db, FakePollServiceClient poll, string? userId = "user-1")
+    {
+        var httpContext = new DefaultHttpContext();
+        if (userId is not null)
+            httpContext.Request.Headers[VotesController.UserIdHeader] = userId;
+
+        return new VotesController(db, poll)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext }
+        };
+    }
+
+    private static CastVoteRequest Single(int surveyId, int optionId) =>
+        new(surveyId, optionId, null, null);
+
+    // ---------- Vote hợp lệ ----------
+
     [Fact]
-    public async Task CastVote_ValidOptions_ReturnsCreatedAndPersistsVotes()
+    public async Task CastVote_MultipleChoiceSurvey_ReturnsCreatedAndPersistsVotes()
     {
         await using var db = CreateDbContext();
-        var controller = new VotesController(db);
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(1, new[] { 10, 11, 12 }, allowMultiple: true));
+        var controller = CreateController(db, poll);
 
-        var request = new CastVoteRequest(
-            SurveyId: 1,
-            OptionId: null,
-            OptionIds: new List<int> { 10, 11 },
-            VoterName: "Tester"
-        );
-
-        var result = await controller.CastVote(request);
+        var result = await controller.CastVote(new CastVoteRequest(1, null, new List<int> { 10, 11 }, "Tester"));
 
         Assert.IsType<CreatedResult>(result);
         Assert.Equal(2, await db.Votes.CountAsync());
+        Assert.All(await db.Votes.ToListAsync(), v => Assert.Equal("user-1", v.VoterId));
     }
+
+    [Fact]
+    public async Task CastVote_SurveyNotExpiredYet_ReturnsCreated()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(1, new[] { 10 }, expiresAt: DateTime.UtcNow.AddDays(1)));
+
+        var result = await CreateController(db, poll).CastVote(Single(1, 10));
+
+        Assert.IsType<CreatedResult>(result);
+    }
+
+    // ---------- Dữ liệu vào sai ----------
 
     [Fact]
     public async Task CastVote_NoOptionsSelected_ReturnsBadRequest()
     {
         await using var db = CreateDbContext();
-        var controller = new VotesController(db);
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(1, new[] { 10 }));
 
-        var request = new CastVoteRequest(
-            SurveyId: 1,
-            OptionId: null,
-            OptionIds: new List<int>(),
-            VoterName: "Tester"
-        );
-
-        var result = await controller.CastVote(request);
+        var result = await CreateController(db, poll)
+            .CastVote(new CastVoteRequest(1, null, new List<int>(), "Tester"));
 
         Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, poll.CallCount); // không cần gọi PollService
     }
 
     [Fact]
-    public async Task GetResults_ComputesAccurateCountsAndPercentages()
+    public async Task CastVote_MissingUserIdHeader_ReturnsUnauthorized()
     {
         await using var db = CreateDbContext();
-        var controller = new VotesController(db);
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(1, new[] { 10 }));
 
-        // 3 phiếu chọn Option 10, 1 phiếu chọn Option 11 => 75% và 25%
-        await controller.CastVote(new CastVoteRequest(5, 10, null, "An"));
-        await controller.CastVote(new CastVoteRequest(5, 10, null, "Bình"));
-        await controller.CastVote(new CastVoteRequest(5, 10, null, "Chi"));
-        await controller.CastVote(new CastVoteRequest(5, 11, null, "Dũng"));
+        var result = await CreateController(db, poll, userId: null).CastVote(Single(1, 10));
 
-        var actionResult = await controller.GetResults(5);
+        Assert.IsType<UnauthorizedObjectResult>(result);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    // ---------- Vote trùng ----------
+
+    [Fact]
+    public async Task CastVote_SameUserVotesTwice_ReturnsConflict()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(1, new[] { 10, 11 }));
+        var controller = CreateController(db, poll, "user-1");
+
+        await controller.CastVote(Single(1, 10));
+        var second = await controller.CastVote(Single(1, 11)); // đổi đáp án vẫn bị chặn
+
+        Assert.IsType<ConflictObjectResult>(second);
+        Assert.Equal(1, await db.Votes.CountAsync());
+    }
+
+    [Fact]
+    public async Task CastVote_DifferentUsersSameSurvey_BothAccepted()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(1, new[] { 10 }));
+
+        var r1 = await CreateController(db, poll, "user-1").CastVote(Single(1, 10));
+        var r2 = await CreateController(db, poll, "user-2").CastVote(Single(1, 10));
+
+        Assert.IsType<CreatedResult>(r1);
+        Assert.IsType<CreatedResult>(r2);
+        Assert.Equal(2, await db.Votes.CountAsync());
+    }
+
+    // ---------- Validate qua PollService ----------
+
+    [Fact]
+    public async Task CastVote_SurveyNotFound_ReturnsNotFound()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient(); // không có survey nào
+
+        var result = await CreateController(db, poll).CastVote(Single(99, 10));
+
+        Assert.IsType<NotFoundObjectResult>(result);
+    }
+
+    [Fact]
+    public async Task CastVote_SurveyClosed_ReturnsBadRequest()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(1, new[] { 10 }, status: "Closed"));
+
+        var result = await CreateController(db, poll).CastVote(Single(1, 10));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    [Fact]
+    public async Task CastVote_SurveyExpired_ReturnsBadRequest()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(1, new[] { 10 }, expiresAt: DateTime.UtcNow.AddMinutes(-1)));
+
+        var result = await CreateController(db, poll).CastVote(Single(1, 10));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    [Fact]
+    public async Task CastVote_OptionNotInSurvey_ReturnsBadRequest()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(1, new[] { 10, 11 }));
+
+        var result = await CreateController(db, poll).CastVote(Single(1, 999));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    [Fact]
+    public async Task CastVote_MultipleOptionsOnSingleChoiceSurvey_ReturnsBadRequest()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(1, new[] { 10, 11 }, allowMultiple: false));
+
+        var result = await CreateController(db, poll)
+            .CastVote(new CastVoteRequest(1, null, new List<int> { 10, 11 }, null));
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    [Fact]
+    public async Task CastVote_PollServiceDown_Returns503()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient { ThrowUnavailable = true };
+
+        var result = await CreateController(db, poll).CastVote(Single(1, 10));
+
+        var status = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, status.StatusCode);
+        Assert.Equal(0, await db.Votes.CountAsync());
+    }
+
+    // ---------- Kết quả & xóa ----------
+
+    [Fact]
+    public async Task GetResults_ComputesAccurateCountsPercentagesAndVoters()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient().Add(FakePollServiceClient.Survey(5, new[] { 10, 11 }));
+
+        // 3 người chọn Option 10, 1 người chọn Option 11 => 75% và 25%
+        await CreateController(db, poll, "an").CastVote(Single(5, 10));
+        await CreateController(db, poll, "binh").CastVote(Single(5, 10));
+        await CreateController(db, poll, "chi").CastVote(Single(5, 10));
+        await CreateController(db, poll, "dung").CastVote(Single(5, 11));
+
+        var actionResult = await CreateController(db, poll).GetResults(5);
 
         var ok = Assert.IsType<OkObjectResult>(actionResult.Result);
         var response = Assert.IsType<SurveyResultsResponse>(ok.Value);
         Assert.Equal(4, response.TotalVotes);
+        Assert.Equal(4, response.TotalVoters);
         Assert.Equal(2, response.Results.Count);
 
         var opt10 = response.Results.First(r => r.OptionId == 10);
@@ -81,15 +228,34 @@ public class VotesControllerTests
     }
 
     [Fact]
+    public async Task GetResults_MultipleChoice_CountsEachVoterOnce()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1, 2, 3 }, allowMultiple: true));
+
+        await CreateController(db, poll, "an").CastVote(new CastVoteRequest(6, null, new List<int> { 1, 2, 3 }, null));
+        await CreateController(db, poll, "binh").CastVote(new CastVoteRequest(6, null, new List<int> { 1 }, null));
+
+        var ok = Assert.IsType<OkObjectResult>((await CreateController(db, poll).GetResults(6)).Result);
+        var response = Assert.IsType<SurveyResultsResponse>(ok.Value);
+
+        Assert.Equal(4, response.TotalVotes);
+        Assert.Equal(2, response.TotalVoters);
+    }
+
+    [Fact]
     public async Task DeleteSurveyVotes_RemovesAllVotesForTargetSurvey()
     {
         await using var db = CreateDbContext();
-        var controller = new VotesController(db);
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(7, new[] { 1 }))
+            .Add(FakePollServiceClient.Survey(8, new[] { 2 }));
 
-        await controller.CastVote(new CastVoteRequest(7, 1, null, "An"));
-        await controller.CastVote(new CastVoteRequest(8, 2, null, "Bình"));
+        await CreateController(db, poll, "an").CastVote(Single(7, 1));
+        await CreateController(db, poll, "binh").CastVote(Single(8, 2));
 
-        var result = await controller.DeleteSurveyVotes(7);
+        var result = await CreateController(db, poll).DeleteSurveyVotes(7);
 
         Assert.IsType<NoContentResult>(result);
         Assert.Equal(0, await db.Votes.CountAsync(v => v.SurveyId == 7));
