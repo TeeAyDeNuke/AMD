@@ -400,6 +400,7 @@ const els = {
     voteAgainBtn: document.getElementById("voteAgainBtn"),
     // Auth elements
     authStatus: document.getElementById("authStatus"),
+    dashboardLink: document.getElementById("dashboardLink"),
     currentUserBadge: document.getElementById("currentUserBadge"),
     logoutBtn: document.getElementById("logoutBtn"),
     openAuthBtn: document.getElementById("openAuthBtn"),
@@ -462,6 +463,7 @@ function renderAuthUI() {
     }
     const isVoterOnly = state.auth && String(state.auth.role || "").toLowerCase() === "voter";
     els.openCreateBtn.classList.toggle("hidden", Boolean(isVoterOnly));
+    els.dashboardLink?.classList.toggle("hidden", Boolean(isVoterOnly));
     if (state.currentSurvey) updateDetailActionPermissions(state.currentSurvey);
 }
 
@@ -1006,7 +1008,6 @@ els.deleteSurveyBtn.addEventListener("click", async () => {
     els.deleteSurveyBtn.disabled = true;
     try {
         await apiFetch(`/surveys/${state.currentSurvey.id}`, { method: "DELETE" });
-        await apiFetch(`/votes/survey/${state.currentSurvey.id}`, { method: "DELETE" }).catch(() => { });
         showToast("Đã xóa khảo sát!");
         els.backToListBtn.click();
     } catch (err) {
