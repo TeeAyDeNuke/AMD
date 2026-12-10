@@ -261,4 +261,122 @@ public class VotesControllerTests
         Assert.Equal(0, await db.Votes.CountAsync(v => v.SurveyId == 7));
         Assert.Equal(1, await db.Votes.CountAsync(v => v.SurveyId == 8));
     }
+
+
+    // ---------- Ai đã vote (GET /api/votes/survey/{id}/voters) ----------
+
+    [Fact]
+    public async Task GetVoters_Owner_ReturnsVotersGroupedByVoter()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1, 2, 3 }, allowMultiple: true, createdBy: "long"));
+
+        await CreateController(db, poll, "an").CastVote(new CastVoteRequest(6, null, new List<int> { 3, 1 }, "An"));
+        await CreateController(db, poll, "binh").CastVote(new CastVoteRequest(6, 2, null, "Bình"));
+
+        var result = await CreateController(db, poll, "long").GetVoters(6);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        var voters = Assert.IsType<List<SurveyVoterResponse>>(ok.Value);
+        Assert.Equal(2, voters.Count); // 2 người, dù "an" có 2 dòng vote
+
+        var an = voters.Single(v => v.VoterId == "an");
+        Assert.Equal("An", an.VoterName);
+        Assert.Equal(new List<int> { 1, 3 }, an.OptionIds); // đã gộp và sắp xếp
+
+        var binh = voters.Single(v => v.VoterId == "binh");
+        Assert.Equal(new List<int> { 2 }, binh.OptionIds);
+    }
+
+    [Fact]
+    public async Task GetVoters_NotOwner_Returns403()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1 }, createdBy: "long"));
+        await CreateController(db, poll, "an").CastVote(Single(6, 1));
+
+        var result = await CreateController(db, poll, "dat").GetVoters(6);
+
+        var forbidden = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetVoters_VoterOfSurveyButNotOwner_Returns403()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1 }, createdBy: "long"));
+        await CreateController(db, poll, "an").CastVote(Single(6, 1));
+
+        // "an" đã vote survey này nhưng vẫn không phải chủ => không được xem
+        var result = await CreateController(db, poll, "an").GetVoters(6);
+
+        var forbidden = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetVoters_SurveyWithoutCreatedBy_Returns403()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1 })); // survey cũ, không có chủ
+
+        var result = await CreateController(db, poll, "long").GetVoters(6);
+
+        var forbidden = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status403Forbidden, forbidden.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetVoters_MissingUserIdHeader_Returns401()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1 }, createdBy: "long"));
+
+        var result = await CreateController(db, poll, userId: null).GetVoters(6);
+
+        Assert.IsType<UnauthorizedObjectResult>(result.Result);
+        Assert.Equal(0, poll.CallCount); // chưa đăng nhập thì không cần hỏi PollService
+    }
+
+    [Fact]
+    public async Task GetVoters_SurveyNotFound_Returns404()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient();
+
+        var result = await CreateController(db, poll, "long").GetVoters(99);
+
+        Assert.IsType<NotFoundObjectResult>(result.Result);
+    }
+
+    [Fact]
+    public async Task GetVoters_PollServiceDown_Returns503()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient { ThrowUnavailable = true };
+
+        var result = await CreateController(db, poll, "long").GetVoters(6);
+
+        var status = Assert.IsType<ObjectResult>(result.Result);
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, status.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetVoters_NoVotesYet_ReturnsEmptyList()
+    {
+        await using var db = CreateDbContext();
+        var poll = new FakePollServiceClient()
+            .Add(FakePollServiceClient.Survey(6, new[] { 1 }, createdBy: "long"));
+
+        var result = await CreateController(db, poll, "long").GetVoters(6);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Empty(Assert.IsType<List<SurveyVoterResponse>>(ok.Value));
+    }
 }
