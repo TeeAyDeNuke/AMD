@@ -51,7 +51,8 @@
       },
       "AddHeadersToRequest": {
         "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value"
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -87,7 +88,8 @@
       },
       "AddHeadersToRequest": {
         "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value"
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
@@ -134,7 +136,8 @@
       },
       "AddHeadersToRequest": {
         "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value"
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
@@ -161,7 +164,8 @@
       },
       "AddHeadersToRequest": {
         "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value"
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "RateLimitOptions": {
         "ClientWhitelist": [],
@@ -171,6 +175,35 @@
         "Limit": 15,
         "QuotaExceededMessage": "Too Many Requests (Ocelot Rate Limit)",
         "HttpStatusCode": 429
+      },
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
+      "UpstreamPathTemplate": "/gateway/votes/survey/{id}/voters",
+      "UpstreamHttpMethod": [
+        "Get"
+      ],
+      "DownstreamPathTemplate": "/api/votes/survey/{id}/voters",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 5678
+        }
+      ],
+      "Priority": 2,
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub] > value",
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
@@ -195,7 +228,8 @@
         "ExceptionsAllowedBeforeBreaking": 3,
         "DurationOfBreak": 10000,
         "TimeoutValue": 5000
-      }
+      },
+      "Priority": 0
     },
     {
       "UpstreamPathTemplate": "/gateway/votes/{everything}",
@@ -216,7 +250,8 @@
       },
       "AddHeadersToRequest": {
         "X-User-Id": "Claims[sub] > value",
-        "X-User-Role": "Claims[role] > value"
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
       },
       "QoSOptions": {
         "ExceptionsAllowedBeforeBreaking": 3,
