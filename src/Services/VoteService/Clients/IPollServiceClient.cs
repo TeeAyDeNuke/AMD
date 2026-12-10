@@ -17,7 +17,8 @@ public record PollSurveyDto(
     bool AllowMultipleChoice,
     string Status,
     DateTime? ExpiresAt,
-    List<PollOptionDto> Options
+    List<PollOptionDto> Options,
+    string? CreatedBy = null
 );
 
 public record PollOptionDto(int Id, int SurveyId, string OptionText);
