@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard của tôi — AMD201 Poll & Survey</title>
   <link rel="stylesheet" href="style.css" />
+  <script>if (localStorage.getItem("amd201_theme") === "dark") document.documentElement.classList.add("dark");</script>
   <style>
     .table-wrap { overflow-x: auto; }
     table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 720px; }
-    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: #f8fafc; }
+    table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: var(--surface-low); }
     table.data td { padding: 12px 14px; border-top: 1px solid var(--border); vertical-align: middle; }
     table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .row-actions { white-space: nowrap; text-align: right; }
-    .status-open { background:#dcfce7; color:#166534; }
-    .status-closed { background:#f1f5f9; color:#334155; }
+    .status-open { background: var(--surface-low); color: var(--success); }
+    .status-closed { background: var(--surface-low); color: var(--muted); }
     .auth-gate { text-align: center; padding: 48px 20px; }
   </style>
 </head>
