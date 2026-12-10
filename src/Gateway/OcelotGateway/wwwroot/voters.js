@@ -53,10 +53,14 @@ const els = {
 function applyTheme(theme) {
   document.documentElement.classList.toggle("dark", theme === "dark");
   localStorage.setItem(THEME_KEY, theme);
-  els.themeBtn.textContent = theme === "dark" ? "Chế độ sáng" : "Chế độ tối";
+  const label = theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+  els.themeBtn.setAttribute("aria-label", label);
+  els.themeBtn.title = label;
 }
 els.themeBtn.addEventListener("click", () => {
+  document.documentElement.classList.add("theme-anim");
   applyTheme(document.documentElement.classList.contains("dark") ? "light" : "dark");
+  setTimeout(() => document.documentElement.classList.remove("theme-anim"), 400);
   if (current) render();
 });
 applyTheme(localStorage.getItem(THEME_KEY) || "light");
@@ -67,7 +71,7 @@ function showGate(message) {
 }
 
 let current = null; // { survey, results, voters, votersError }
-const ui = { range: "day", bar: null };
+const ui = { range: "day", bar: null, enter: true };
 
 // --- Gom phiếu theo thời gian: hôm nay (mỗi 2 giờ) hoặc 7 ngày gần nhất ---
 function timeBuckets(voters) {
@@ -147,7 +151,7 @@ function render() {
       : `${b.labels[ui.bar]}: ${b.values[ui.bar]} phiếu (${Math.round((b.values[ui.bar] * 100) / Math.max(1, sum))}% trong khoảng này).`;
     timeHtml = `
       <p class="chart-hint" style="margin:0 0 12px">${info}</p>
-      <div class="bars">${b.values.map((v, i) => `
+      <div class="bars${ui.enter ? " bars-enter" : ""}">${b.values.map((v, i) => `
         <button type="button" class="bar-col" data-bar="${i}" aria-label="${b.labels[i]}: ${v} phiếu">
           <span class="bar-fill" style="height:${Math.max(2, Math.round((v * 100) / max))}%; background:var(--primary); opacity:${ui.bar === null || ui.bar === i ? 1 : 0.35}"></span>
         </button>`).join("")}</div>
@@ -189,10 +193,11 @@ function render() {
     options.map(o => ({ label: o.optionText, count: countMap.get(o.id) || 0 }))
   );
   els.content.querySelectorAll("[data-range]").forEach(btn =>
-    btn.addEventListener("click", () => { ui.range = btn.dataset.range; ui.bar = null; render(); }));
+    btn.addEventListener("click", () => { ui.range = btn.dataset.range; ui.bar = null; ui.enter = true; render(); }));
   els.content.querySelectorAll("[data-bar]").forEach(btn =>
     btn.addEventListener("click", () => { const i = Number(btn.dataset.bar); ui.bar = ui.bar === i ? null : i; render(); }));
   document.getElementById("exportVotersBtn")?.addEventListener("click", exportVotersCsv);
+  ui.enter = false; // chỉ chạy hiệu ứng biểu đồ lần đầu tải
 }
 
 function exportVotersCsv() {
@@ -219,6 +224,7 @@ async function loadSurvey(id) {
     try { voters = await api(`/votes/survey/${id}/voters`); } catch (err) { votersError = err.status || "mạng"; }
     current = { survey, results, voters, votersError };
     ui.bar = null;
+    ui.enter = true;
     render();
   } catch (err) {
     if (err.status === 401) { showGate("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại ở trang chủ."); return; }
