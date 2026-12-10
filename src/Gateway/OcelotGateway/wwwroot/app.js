@@ -37,14 +37,18 @@ function applyTheme(theme) {
     document.documentElement.classList.toggle("dark", theme === "dark");
     localStorage.setItem(THEME_KEY, theme);
     const btn = document.getElementById("themeToggleBtn");
-    if (btn) btn.textContent = theme === "dark" ? "Chế độ sáng" : "Chế độ tối";
+    const label = theme === "dark" ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+    if (btn) { btn.setAttribute("aria-label", label); btn.title = label; }
 }
 
 function initTheme() {
     applyTheme(localStorage.getItem(THEME_KEY) || "light");
     document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
         const next = document.documentElement.classList.contains("dark") ? "light" : "dark";
+        // Bật hiệu ứng đổi màu mượt trong lúc chuyển
+        document.documentElement.classList.add("theme-anim");
         applyTheme(next);
+        setTimeout(() => document.documentElement.classList.remove("theme-anim"), 400);
     });
 }
 

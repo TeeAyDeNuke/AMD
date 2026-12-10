@@ -18,6 +18,7 @@
     function renderResultsChart(container, items, options = {}) {
         if (!container) return;
         const ui = { view: options.view || "pie", focus: null };
+        let enter = true; // hiệu ứng chỉ chạy khi vừa có dữ liệu mới hoặc đổi kiểu biểu đồ
         const total = items.reduce((sum, x) => sum + (x.count || 0), 0);
         const pct = n => (total ? Math.round((n * 100) / total) : 0);
         const leader = items.reduce((best, x, i) => (x.count > items[best].count ? i : best), 0);
@@ -81,8 +82,10 @@
             }
 
             container.innerHTML = html;
+            container.classList.toggle("chart-enter", enter);
+            enter = false;
             container.querySelectorAll("[data-view]").forEach(btn =>
-                btn.addEventListener("click", () => { ui.view = btn.dataset.view; draw(); }));
+                btn.addEventListener("click", () => { ui.view = btn.dataset.view; enter = true; draw(); }));
             container.querySelectorAll("[data-focus]").forEach(btn =>
                 btn.addEventListener("click", () => {
                     const i = Number(btn.dataset.focus);
