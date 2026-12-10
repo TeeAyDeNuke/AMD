@@ -141,6 +141,54 @@ public class VotesController : ControllerBase
         return Ok(new SurveyResultsResponse(surveyId, totalVotes, totalVoters, grouped));
     }
 
+
+    [HttpGet("survey/{surveyId:int}/voters")]
+    public async Task<ActionResult<List<SurveyVoterResponse>>> GetVoters(int surveyId, CancellationToken cancellationToken = default)
+    {
+        // 1. Ai đang hỏi?
+        var userId = Request.Headers[UserIdHeader].ToString().Trim();
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized(new { message = "Bạn cần đăng nhập để xem danh sách người vote." });
+
+        // 2. Hỏi PollService chủ survey là ai
+        PollSurveyDto? survey;
+        try
+        {
+            survey = await _pollClient.GetSurveyAsync(surveyId, cancellationToken);
+        }
+        catch (PollServiceUnavailableException)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Dịch vụ khảo sát tạm thời không khả dụng, vui lòng thử lại sau." });
+        }
+
+        if (survey is null)
+            return NotFound(new { message = $"Không tìm thấy khảo sát #{surveyId}." });
+
+        // 3. Chỉ người tạo survey mới được xem
+        if (string.IsNullOrEmpty(survey.CreatedBy) ||
+            !string.Equals(survey.CreatedBy, userId, StringComparison.Ordinal))
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Chỉ người tạo khảo sát mới xem được danh sách người vote." });
+
+        // 4. Lấy vote, gom theo người vote
+        var votes = await _db.Votes
+            .Where(v => v.SurveyId == surveyId)
+            .ToListAsync(cancellationToken);
+
+        var voters = votes
+            .GroupBy(v => v.VoterId)
+            .Select(g => new SurveyVoterResponse(
+                VoterId: g.Key,
+                VoterName: g.Select(v => v.VoterName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+                OptionIds: g.Select(v => v.OptionId).OrderBy(id => id).ToList(),
+                SubmittedAt: g.Min(v => v.SubmittedAt)))
+            .OrderBy(v => v.SubmittedAt)
+            .ToList();
+
+        return Ok(voters);
+    }
+
     [HttpDelete("survey/{surveyId:int}")]
     public async Task<IActionResult> DeleteSurveyVotes(int surveyId)
     {
