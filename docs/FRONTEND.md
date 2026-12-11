@@ -15,7 +15,10 @@ ES module có `template`. Không cần npm, Node hay bước build.
 ```
 wwwroot/
 ├── index.html              nạp Vue, Vue Router và js/main.js
-├── css/style.css           style chung + dark mode
+├── css/
+│   ├── base.css            giao diện gốc của nhóm (Phương án 3, dark mode, hiệu ứng) – dùng chung mọi trang
+│   ├── pages.css           style riêng Dashboard (.page-dashboard) và Thống kê (.page-stats)
+│   └── app.css             phần bổ sung cho bản Vue
 ├── vendor/                 vue.global.prod.js, vue-router.global.prod.js (không sửa)
 └── js/
     ├── main.js             tạo app Vue
@@ -37,6 +40,13 @@ wwwroot/
 
 Link cũ dạng `/?poll=12` hoặc `/index.html?poll=12` (đã in trong QR) tự chuyển sang `/s/12`.
 Gateway trả `index.html` cho mọi đường dẫn không phải file tĩnh, `/gateway/...` hay `/health`, nên tải lại trang nào cũng được.
+
+## Giao diện
+
+Bản Vue giữ nguyên giao diện gốc của nhóm: các trang dùng lại đúng class của giao diện HTML cũ (`card`, `kpi-card`,
+`survey-card`, `btn-primary`, `pie`, `bars`…) nên `base.css` áp dụng trực tiếp. `App.js` gắn class `page-<tên route>`
+lên `<main>` (vd. `page-dashboard`, `page-stats`) để style riêng của từng trang không ảnh hưởng trang khác.
+Thêm style mới: class dùng chung → `app.css`; chỉ cho một trang → `pages.css` với tiền tố `.page-<tên route>`.
 
 ## Quy tắc
 
