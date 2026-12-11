@@ -26,17 +26,22 @@ wwwroot/
     ├── router.js           danh sách route + chặn trang cần đăng nhập
     ├── api.js              mọi lời gọi /gateway/... (tự gắn JWT)
     ├── auth.js             trạng thái đăng nhập (localStorage "amd201_auth")
+    ├── ui.js               showToast() và openAuthModal() dùng chung
     ├── components/
+    │   ├── AuthModal.js    popup Đăng nhập / Đăng ký                     (Tường)
     │   └── ResultsChart.js biểu đồ tròn/cột dùng chung
     └── pages/
         ├── HomePage.js       /                danh sách khảo sát            (Tường)
-        ├── LoginPage.js      /login           đăng nhập / đăng ký           (Tường)
         ├── EditorPage.js     /new, /edit/:id  editor tạo / sửa              (Đạt)
         ├── DashboardPage.js  /dashboard       khảo sát của tôi              (Đạt)
         ├── ViewPage.js       /s/:id           xem, bình chọn, kết quả       (Bách)
         ├── StatsPage.js      /stats/:id       thống kê, người bình chọn     (Bách)
         └── NotFoundPage.js   còn lại          404
 ```
+
+Đăng nhập là **popup** như bản gốc, không phải trang riêng: nút Đăng nhập trên header, khách bấm "Gửi bình chọn",
+vào trang cần đăng nhập (`/new`, `/dashboard`, `/stats/:id`) hay token hết hạn đều gọi `openAuthModal()` và hiện
+thông báo đỏ ở góc (`showToast(msg, true)`). Link cũ `/login?next=...` mở popup ở trang chủ.
 
 Link cũ dạng `/?poll=12` hoặc `/index.html?poll=12` (đã in trong QR) tự chuyển sang `/s/12`.
 Gateway trả `index.html` cho mọi đường dẫn không phải file tĩnh, `/gateway/...` hay `/health`, nên tải lại trang nào cũng được.
