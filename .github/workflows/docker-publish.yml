@@ -82,7 +82,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Giai đoạn 3 (CD): server public tự kéo image mới (Watchtower trong docker-compose.hub.yml).
+  # Giai đoạn 3 (CD): sau khi server cập nhật image mới.
   # Job này chờ tới khi /health trên link public trả về đúng commit vừa push => bằng chứng deploy tự động.
   verify-deploy:
     name: Verify live deployment

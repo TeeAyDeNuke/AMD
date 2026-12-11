@@ -3,7 +3,7 @@
 > **Live demo:** https://amd201.henrymdb.qzz.io/  ·  Health check: https://amd201.henrymdb.qzz.io/health
 > Frontend Vue 3 (đang chuyển đổi): https://amd201.henrymdb.qzz.io/app/
 >
-> **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → **Watchtower** trên server tự kéo image mới và khởi động lại → job `verify-deploy` kiểm tra `/health` trả đúng commit SHA vừa push.
+> **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → server cập nhật bản mới → job `verify-deploy` (khi đặt biến `LIVE_URL`) kiểm tra `/health` trả đúng commit SHA vừa push.
 
 Hệ thống tạo bình chọn nhanh (Poll) & khảo sát (Survey) theo kiến trúc **Microservices** sử dụng **ASP.NET Core 8 Web API**, **Ocelot API Gateway** (kèm Rate Limiting & Caching), và **SQLite** (Database-per-Service).
 
@@ -130,7 +130,7 @@ Sau khi chạy, truy cập hệ thống tại `http://localhost:9999` (chỉ duy
 ```bash
 cp .env.example .env          # đặt JWT_SECRET (>= 32 ký tự) – bắt buộc, compose sẽ dừng nếu thiếu
 docker compose -f docker-compose.hub.yml pull
-docker compose -f docker-compose.hub.yml up -d   # gồm cả watchtower: tự cập nhật mỗi 60 giây
+docker compose -f docker-compose.hub.yml up -d
 ```
 
 Bật kiểm tra deploy trong CI: GitHub → Settings → Secrets and variables → Actions → tab **Variables** → thêm `LIVE_URL` = `https://amd201.henrymdb.qzz.io`.
