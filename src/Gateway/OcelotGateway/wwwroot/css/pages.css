@@ -1,0 +1,36 @@
+/* Style riêng của từng trang, lấy từ <style> trong dashboard.html và voters.html cũ.
+   App.js gắn class "page-<tên route>" lên <main> nên style của trang này không ảnh hưởng trang khác. */
+
+/* ---- Dashboard (DashboardPage.js) ---- */
+.page-dashboard .table-wrap { overflow-x: auto; }
+.page-dashboard table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 720px; }
+.page-dashboard table.data thead th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 12px 14px; background: var(--surface-low); }
+.page-dashboard table.data td { padding: 12px 14px; border-top: 1px solid var(--border); vertical-align: middle; }
+.page-dashboard table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.page-dashboard .row-actions { white-space: nowrap; text-align: right; }
+.page-dashboard .status-open { background: var(--surface-low); color: var(--success); }
+.page-dashboard .status-closed { background: var(--surface-low); color: var(--muted); }
+.page-dashboard .auth-gate { text-align: center; padding: 48px 20px; }
+
+/* ---- Thống kê (StatsPage.js) ---- */
+.page-stats .back-link { display: inline-block; font-weight: 600; color: var(--primary); text-decoration: none; margin-bottom: 12px; }
+.page-stats .survey-pick { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+.page-stats .survey-pick select { min-height: 44px; min-width: 260px; max-width: 420px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.page-stats .kpi-grid.four { grid-template-columns: repeat(4, 1fr); }
+.page-stats .kpi-note { font-size: 0.82rem; color: var(--muted); }
+.page-stats .stats-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; margin-bottom: 20px; }
+.page-stats .stats-row > .card { flex: 1 1 380px; min-width: 0; }
+.page-stats .stats-row > .time-card { flex: 999 1 520px; display: flex; flex-direction: column; }
+.page-stats .card-title { margin: 0 0 14px; font-size: 1.1rem; font-weight: 600; }
+.page-stats .time-card .bars { flex: 1; min-height: 190px; }
+.page-stats .table-card { padding: 0; overflow: hidden; }
+.page-stats .table-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; flex-wrap: wrap; }
+.page-stats .table-wrap { overflow-x: auto; }
+.page-stats table.data { width: 100%; border-collapse: collapse; font-size: 0.95rem; min-width: 520px; }
+.page-stats table.data th { text-align: left; font-size: 0.82rem; font-weight: 600; color: var(--muted); padding: 10px 20px; border-top: 1px solid var(--border); }
+.page-stats table.data td { padding: 10px 20px; border-top: 1px solid var(--border); }
+.page-stats table.data td.time { color: var(--muted); text-align: right; white-space: nowrap; }
+.page-stats table.data th.time { text-align: right; }
+.page-stats .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+.page-stats .note { background: var(--surface-low); border: 1px solid var(--border); border-left: 3px solid var(--warning); border-radius: 8px; padding: 12px 16px; }
+@media (max-width: 760px) { .page-stats .kpi-grid.four { grid-template-columns: 1fr 1fr; } }

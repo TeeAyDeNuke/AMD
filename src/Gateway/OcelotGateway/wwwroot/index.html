@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Poll &amp; Survey Builder — AMD201 Nhóm 1</title>
-  <link rel="stylesheet" href="/css/style.css" />
+  <!-- Bật dark mode trước khi vẽ trang để không bị nháy màu -->
+  <script>try { if (localStorage.getItem("amd201_theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <!-- base.css: giao diện gốc của nhóm (Phương án 3, dark mode, hiệu ứng) · pages.css: style riêng Dashboard/Thống kê · app.css: bổ sung cho Vue -->
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+  <link rel="stylesheet" href="/css/app.css" />
   <!-- Vue 3 + Vue Router nạp trực tiếp (bản global, có trình biên dịch template) – không cần npm, Node hay bước build -->
   <script src="/vendor/vue.global.prod.js"></script>
   <script src="/vendor/vue-router.global.prod.js"></script>

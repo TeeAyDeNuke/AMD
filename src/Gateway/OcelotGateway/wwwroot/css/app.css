@@ -1,0 +1,18 @@
+/* Bổ sung cho bản Vue (các class mới chưa có trong base.css). */
+a { color: inherit; text-decoration: none; }
+.topbar-nav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.topbar-nav a.router-link-exact-active { color: var(--primary); font-weight: 700; }
+
+.auth-page { max-width: 420px; margin: 32px auto; }
+
+.error-banner {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+html.dark .error-banner { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); }
