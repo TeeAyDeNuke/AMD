@@ -98,6 +98,35 @@
       }
     },
     {
+      "UpstreamPathTemplate": "/gateway/surveys/mine",
+      "UpstreamHttpMethod": [
+        "Get"
+      ],
+      "DownstreamPathTemplate": "/api/surveys/mine",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "localhost",
+          "Port": 1234
+        }
+      ],
+      "Priority": 2,
+      "AuthenticationOptions": {
+        "AuthenticationProviderKey": "Bearer",
+        "AllowedScopes": []
+      },
+      "AddHeadersToRequest": {
+        "X-User-Id": "Claims[sub] > value",
+        "X-User-Role": "Claims[role] > value",
+        "X-User-Name": "Claims[name] > value"
+      },
+      "QoSOptions": {
+        "ExceptionsAllowedBeforeBreaking": 3,
+        "DurationOfBreak": 10000,
+        "TimeoutValue": 5000
+      }
+    },
+    {
       "UpstreamPathTemplate": "/gateway/surveys/{everything}",
       "UpstreamHttpMethod": [
         "Get"

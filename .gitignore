@@ -23,3 +23,7 @@ docker-data/
 Thumbs.db
 .vscode/
 .idea/
+
+# Frontend (Vue)
+node_modules/
+src/Frontend/dist/

@@ -1,0 +1,11 @@
+/* Style toi thieu cho khung; Tuong chuyen style.css cua giao dien cu sang day. */
+:root { font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f6f7f9; }
+body { margin: 0; }
+a { color: #4338ca; text-decoration: none; }
+.topbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.topbar nav { display: flex; gap: 14px; align-items: center; }
+.brand { font-weight: 700; color: #111827; }
+.container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+.footer { text-align: center; color: #6b7280; padding: 24px; font-size: 13px; }
+.muted { color: #6b7280; }
+.todo { border: 1px dashed #9ca3af; border-radius: 8px; padding: 16px; background: #fff; }
