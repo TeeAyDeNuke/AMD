@@ -1,7 +1,7 @@
 # AMD201 — Nhóm 1: Poll & Survey Builder (Microservices)
 
 > **Live demo:** https://amd201.henrymdb.qzz.io/  ·  Health check: https://amd201.henrymdb.qzz.io/health
-> Frontend Vue (đang chuyển đổi): https://amd201.henrymdb.qzz.io/app/
+> Frontend Vue 3 (đang chuyển đổi): https://amd201.henrymdb.qzz.io/app/
 >
 > **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → **Watchtower** trên server tự kéo image mới và khởi động lại → job `verify-deploy` kiểm tra `/health` trả đúng commit SHA vừa push.
 
@@ -135,6 +135,6 @@ docker compose -f docker-compose.hub.yml up -d   # gồm cả watchtower: tự c
 
 Bật kiểm tra deploy trong CI: GitHub → Settings → Secrets and variables → Actions → tab **Variables** → thêm `LIVE_URL` = `https://amd201.henrymdb.qzz.io`.
 
-## 5. Frontend Vue (`src/Frontend`)
+## 5. Frontend Vue 3 (`src/Gateway/OcelotGateway/wwwroot/app`)
 
-Xem `src/Frontend/README.md`. Chạy dev: `cd src/Frontend && npm install && npm run dev` (cần Gateway chạy ở `localhost:9999`), mở `http://localhost:5173/app/`.
+Vue 3 + Vue Router nạp trực tiếp trong trình duyệt (thư mục `vendor/`), **không dùng Vite, không cần npm/Node, không có bước build**: sửa file `.js` rồi tải lại trang. Chạy Gateway (Visual Studio hoặc `docker compose up`) rồi mở `http://localhost:9999/app/`. Chia việc: xem `docs/FRONTEND.md`.

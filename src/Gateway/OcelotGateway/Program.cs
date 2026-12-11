@@ -61,8 +61,8 @@ app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/gateway"), branch =>
     branch.UseOcelot().Wait();
 });
 
-// Frontend Vue (SPA) build vao wwwroot/app: moi duong dan /app/... khong phai file tinh se tra ve app/index.html
-// de Vue Router xu ly (vd. tai lai trang /app/s/12). Khi chuyen han sang Vue o "/", doi thanh MapFallbackToFile("index.html").
+// Frontend Vue 3 (SPA, khong build) nam o wwwroot/app: moi duong dan /app/... khong phai file tinh se tra ve
+// app/index.html de Vue Router xu ly (vd. tai lai trang /app/s/12).
 app.MapFallbackToFile("/app/{*path:nonfile}", "app/index.html");
 
 app.Run();
