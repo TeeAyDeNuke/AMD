@@ -50,7 +50,9 @@ app.MapGet("/health", () => Results.Ok(new
 {
     status = "ok",
     service = "OcelotGateway",
-    environment = app.Environment.EnvironmentName
+    environment = app.Environment.EnvironmentName,
+    // Commit SHA duoc CI gan vao image (build-arg GIT_SHA); job smoke-test dung de xac nhan server da tu cap nhat
+    version = Environment.GetEnvironmentVariable("APP_VERSION") ?? "dev"
 }));
 
 // Chỉ định tuyến các request /gateway/* qua Ocelot để không ảnh hưởng giao diện Frontend tĩnh ở /
@@ -58,5 +60,9 @@ app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/gateway"), branch =>
 {
     branch.UseOcelot().Wait();
 });
+
+// Frontend Vue (SPA) build vao wwwroot/app: moi duong dan /app/... khong phai file tinh se tra ve app/index.html
+// de Vue Router xu ly (vd. tai lai trang /app/s/12). Khi chuyen han sang Vue o "/", doi thanh MapFallbackToFile("index.html").
+app.MapFallbackToFile("/app/{*path:nonfile}", "app/index.html");
 
 app.Run();

@@ -30,6 +30,19 @@ jobs:
       - name: Run unit tests
         run: dotnet test PollSurvey.sln --configuration Release --no-build --verbosity normal
 
+      - name: Setup Node 20 (frontend Vue)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Build frontend (Vue)
+        working-directory: src/Frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
   # Giai đoạn 2 (CD): Chỉ build & push Docker Hub khi push/merge vào main VÀ bước test đã PASS
   build-and-push:
     name: Build & Push ${{ matrix.name }}
@@ -74,8 +87,35 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
+          build-args: |
+            GIT_SHA=${{ github.sha }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.name }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.name }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Giai đoạn 3 (CD): server public tự kéo image mới (Watchtower trong docker-compose.hub.yml).
+  # Job này chờ tới khi /health trên link public trả về đúng commit vừa push => bằng chứng deploy tự động.
+  verify-deploy:
+    name: Verify live deployment
+    needs: build-and-push
+    if: github.event_name != 'pull_request' && vars.LIVE_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for live URL to serve this commit
+        env:
+          LIVE_URL: ${{ vars.LIVE_URL }}
+          EXPECTED: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 20); do
+            body=$(curl -fsS "$LIVE_URL/health" || true)
+            echo "[$i] $body"
+            if echo "$body" | grep -q "$EXPECTED"; then
+              echo "Live site is running commit $EXPECTED"
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "Live site did not update to $EXPECTED within 10 minutes"
+          exit 1

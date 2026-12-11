@@ -38,7 +38,7 @@ services:
     container_name: amd201-identity-service
     restart: unless-stopped
     environment:
-      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
     volumes:
       - ./docker-data/identity:/app/storage
     healthcheck:
@@ -56,7 +56,7 @@ services:
     restart: unless-stopped
     environment:
       - ASPNETCORE_ENVIRONMENT=Docker
-      - Jwt__Secret=${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      - Jwt__Secret=${JWT_SECRET:?Set JWT_SECRET in .env (at least 32 characters)}
     ports:
       - "9999:8080"
     depends_on:
@@ -68,6 +68,20 @@ services:
         condition: service_healthy
     networks:
       - pollnet
+
+  # CD: tu keo image moi tu Docker Hub (CI push khi merge vao main) va khoi dong lai container, khong can SSH vao server
+  watchtower:
+    image: containrrr/watchtower
+    container_name: amd201-watchtower
+    restart: unless-stopped
+    environment:
+      - WATCHTOWER_POLL_INTERVAL=60
+      - WATCHTOWER_CLEANUP=true
+      # Docker Engine moi (>= 25) tu choi API cu; neu log bao "client version ... is too old" thi giu dong nay
+      - DOCKER_API_VERSION=1.44
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    command: amd201-poll-service amd201-vote-service amd201-identity-service amd201-ocelot-gateway
 
 networks:
   pollnet:
