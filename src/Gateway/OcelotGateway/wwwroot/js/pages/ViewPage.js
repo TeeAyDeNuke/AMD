@@ -1,6 +1,6 @@
 // View page /s/:id – xem khảo sát, bình chọn, kết quả + biểu đồ (Bách). Lấy logic từ app.js + charts.js cũ.
 import { api } from "../api.js";
-import { auth, isLoggedIn } from "../auth.js";
+import { auth, isLoggedIn, canModify } from "../auth.js";
 import { showToast, openAuthModal } from "../ui.js";
 import ResultsChart, { parseDate, chartColor } from "../components/ResultsChart.js";
 
@@ -179,6 +179,36 @@ export default {
             }
         }
 
+        // Sửa / Đóng / Xóa: Admin, chủ survey (như canModifySurvey() bản gốc)
+        const canEdit = computed(() => canModify(survey.value));
+        const busy = ref(false);
+
+        async function closeSurvey() {
+            if (!confirm(`Đóng khảo sát "${survey.value.title}"? Sau khi đóng sẽ không nhận thêm phiếu bầu.`)) return;
+            busy.value = true;
+            try {
+                survey.value = await api.closeSurvey(survey.value.id) || { ...survey.value, status: "Closed" };
+                showToast("Đã đóng khảo sát.");
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                busy.value = false;
+            }
+        }
+
+        async function deleteSurvey() {
+            if (!confirm(`Xóa vĩnh viễn khảo sát "${survey.value.title}" cùng toàn bộ phiếu bầu?`)) return;
+            busy.value = true;
+            try {
+                await api.deleteSurvey(survey.value.id);
+                showToast("Đã xóa khảo sát.");
+                router.push({ name: "home" });
+            } catch (err) {
+                showToast(err.message, true);
+                busy.value = false;
+            }
+        }
+
         function toggleAutoRefresh() {
             autoRefresh.value = !autoRefresh.value;
             clearInterval(refreshTimer);
@@ -234,7 +264,7 @@ export default {
         return {
             survey, results, loading, loadError, mode, selectedOne, selectedMany, voterName, submitting, message,
             autoRefresh, showQr, qrCanvas, qrError, shareUrl, isClosed, countdown, isOwner, options, hasVoted,
-            rows, chartItems, myIndexes, winner, isLoggedIn, chartColor, openAuthModal,
+            rows, chartItems, myIndexes, winner, isLoggedIn, chartColor, openAuthModal, canEdit, busy, closeSurvey, deleteSurvey,
             submitVote, showResults, loadResults, toggleAutoRefresh, copyLink, toggleQr
         };
     },
@@ -254,6 +284,9 @@ export default {
           <button type="button" class="btn btn-secondary btn-sm" @click="copyLink">Sao chép link</button>
           <button type="button" class="btn btn-secondary btn-sm" @click="toggleQr" :aria-pressed="showQr">Mã QR</button>
           <RouterLink v-if="isOwner" :to="'/stats/' + survey.id" class="btn btn-secondary btn-sm">Thống kê</RouterLink>
+          <RouterLink v-if="canEdit && !isClosed" :to="'/edit/' + survey.id" class="btn btn-secondary btn-sm">Sửa</RouterLink>
+          <button v-if="canEdit && !isClosed" type="button" class="btn btn-secondary btn-sm" :disabled="busy" @click="closeSurvey">Đóng khảo sát</button>
+          <button v-if="canEdit" type="button" class="btn btn-danger btn-sm" :disabled="busy" @click="deleteSurvey">Xóa</button>
         </div>
       </div>
 
