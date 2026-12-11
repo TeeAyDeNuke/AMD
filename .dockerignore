@@ -7,5 +7,3 @@ docker-data/
 *.db
 *.db-shm
 *.db-wal
-**/node_modules/
-src/Frontend/dist/
