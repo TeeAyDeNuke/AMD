@@ -1,5 +1,6 @@
 // Client gọi API qua Ocelot Gateway. Các trang dùng các hàm này, không gọi fetch trực tiếp.
 import { auth, logout } from "./auth.js";
+import { openAuthModal } from "./ui.js";
 
 const BASE = "/gateway";
 
@@ -17,9 +18,14 @@ export async function request(path, { method = "GET", body } = {}) {
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }
 
-  if (res.status === 401 && auth.user) logout(); // token hết hạn
+  // Token hết hạn: đăng xuất và mở lại popup đăng nhập như bản gốc
+  if (res.status === 401 && auth.user && !path.startsWith("/auth/")) { logout(); openAuthModal("login"); }
   if (!res.ok) {
-    const msg = (data && data.message) || (res.status === 429 ? "Bạn thao tác quá nhanh, thử lại sau vài giây." : `Lỗi ${res.status}`);
+    const fallback =
+      res.status === 429 ? "Bạn thao tác quá nhanh, thử lại sau vài giây." :
+      res.status >= 500 ? "Máy chủ đang gặp sự cố hoặc dịch vụ chưa chạy. Vui lòng thử lại sau." :
+      `Lỗi ${res.status}`;
+    const msg = (data && data.message) || fallback;
     throw new ApiError(res.status, msg, data);
   }
   return data;
