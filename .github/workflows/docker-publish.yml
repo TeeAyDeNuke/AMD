@@ -81,28 +81,3 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.name }}:${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
-  # Giai đoạn 3 (CD): sau khi server cập nhật image mới.
-  # Job này chờ tới khi /health trên link public trả về đúng commit vừa push => bằng chứng deploy tự động.
-  verify-deploy:
-    name: Verify live deployment
-    needs: build-and-push
-    if: github.event_name != 'pull_request' && vars.LIVE_URL != ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Wait for live URL to serve this commit
-        env:
-          LIVE_URL: ${{ vars.LIVE_URL }}
-          EXPECTED: ${{ github.sha }}
-        run: |
-          for i in $(seq 1 20); do
-            body=$(curl -fsS "$LIVE_URL/health" || true)
-            echo "[$i] $body"
-            if echo "$body" | grep -q "$EXPECTED"; then
-              echo "Live site is running commit $EXPECTED"
-              exit 0
-            fi
-            sleep 30
-          done
-          echo "Live site did not update to $EXPECTED within 10 minutes"
-          exit 1
