@@ -1,5 +1,5 @@
 import { api } from "../api.js";
-import { isCreator } from "../auth.js";
+import { auth, isCreator, isAdmin } from "../auth.js";
 
 const { ref, computed, onMounted } = Vue;
 
@@ -46,7 +46,8 @@ export default {
       loading.value = true;
       error.value = "";
       try {
-        const list = await api.mySurveys();
+        // Admin quản lý mọi khảo sát (PollService cho Admin sửa/đóng/xóa tất cả); người khác chỉ thấy của mình
+        const list = isAdmin.value ? await api.listSurveys() : await api.mySurveys();
         surveys.value = Array.isArray(list) ? list : [];
 
         const pairs = await Promise.all(
@@ -102,8 +103,12 @@ export default {
 
     onMounted(loadMine);
 
+    const isMine = (s) => !!auth.user && String(s.createdBy) === String(auth.user.userId);
+
     return {
       isCreator,
+      isAdmin,
+      isMine,
       surveys,
       statsMap,
       summary,
@@ -122,8 +127,8 @@ export default {
     <section>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
         <div>
-          <h2 style="margin:0;">Dashboard — Khảo sát của tôi</h2>
-          <p class="muted" style="margin:4px 0 0;font-size:14px;">Quản lý các khảo sát bạn đã tạo, theo dõi lượt bình chọn và đóng/xóa.</p>
+          <h2 style="margin:0;">{{ isAdmin ? 'Dashboard — Tất cả khảo sát (Admin)' : 'Dashboard — Khảo sát của tôi' }}</h2>
+          <p class="muted" style="margin:4px 0 0;font-size:14px;">{{ isAdmin ? 'Admin xem, đóng và xóa được mọi khảo sát trong hệ thống.' : 'Quản lý các khảo sát bạn đã tạo, theo dõi lượt bình chọn và đóng/xóa.' }}</p>
         </div>
         <div style="display:flex;gap:8px;">
           <button
@@ -173,7 +178,7 @@ export default {
       <div v-if="loading" class="muted" style="padding:24px;text-align:center;">Đang tải danh sách khảo sát...</div>
 
       <div v-else-if="surveys.length === 0" style="background:#fff;border:1px dashed #d1d5db;border-radius:10px;padding:32px;text-align:center;">
-        <p class="muted" style="margin:0 0 12px;">Bạn chưa tạo khảo sát nào.</p>
+        <p class="muted" style="margin:0 0 12px;">{{ isAdmin ? 'Hệ thống chưa có khảo sát nào.' : 'Bạn chưa tạo khảo sát nào.' }}</p>
         <RouterLink v-if="isCreator" to="/new" style="padding:8px 16px;border-radius:8px;background:#4338ca;color:#fff;font-weight:600;">
           + Tạo khảo sát đầu tiên
         </RouterLink>
@@ -221,7 +226,7 @@ export default {
                 <div style="display:inline-flex;gap:6px;align-items:center;">
                   <RouterLink :to="'/s/' + s.id" style="padding:5px 9px;border:1px solid #d1d5db;border-radius:6px;color:#374151;font-size:13px;">Xem</RouterLink>
                   <RouterLink :to="'/edit/' + s.id" style="padding:5px 9px;border:1px solid #d1d5db;border-radius:6px;color:#374151;font-size:13px;">Sửa</RouterLink>
-                  <RouterLink :to="'/stats/' + s.id" style="padding:5px 9px;border:1px solid #4338ca;border-radius:6px;color:#4338ca;font-size:13px;">Thống kê</RouterLink>
+                  <RouterLink v-if="isMine(s)" :to="'/stats/' + s.id" style="padding:5px 9px;border:1px solid #4338ca;border-radius:6px;color:#4338ca;font-size:13px;">Thống kê</RouterLink>
                   <button
                     type="button"
                     @click="onClose(s)"
