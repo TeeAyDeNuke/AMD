@@ -193,16 +193,16 @@ export default {
             </div>
           </div>
           <p class="chart-hint muted" style="margin:0 0 12px;font-size:0.85rem;">{{ timeInfo }}</p>
-          <div class="bars" style="display:flex;align-items:flex-end;gap:6px;height:160px;border-bottom:1px solid var(--border, #e5e7eb);">
+          <!-- Dùng class .bars/.bar-col/.bar-fill của base.css như voters.js gốc (cột mọc từ đáy lên) -->
+          <div class="bars">
             <button v-for="(v, i) in buckets.values" :key="range + i" type="button" class="bar-col" @click="toggleBar(i)"
-                    :aria-label="buckets.labels[i] + ': ' + v + ' phiếu'"
-                    style="flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center;background:none;border:0;padding:0;cursor:pointer;min-width:0;">
-              <span class="bar-fill" :style="{ height: Math.max(2, Math.round((v * 100) / bucketMax)) + '%', width: '100%', maxWidth: '40px',
-                    background: 'var(--primary, #4338ca)', borderRadius: '4px 4px 0 0', opacity: activeBar === null || activeBar === i ? 1 : 0.35 }"></span>
+                    :aria-label="buckets.labels[i] + ': ' + v + ' phiếu'">
+              <span class="bar-fill" :style="{ height: Math.max(2, Math.round((v * 100) / bucketMax)) + '%',
+                    background: 'var(--primary)', opacity: activeBar === null || activeBar === i ? 1 : 0.35 }"></span>
             </button>
           </div>
-          <div class="bar-labels" style="display:flex;gap:6px;padding-top:6px;">
-            <span v-for="(l, i) in buckets.labels" :key="i" style="flex:1;text-align:center;font-size:0.75rem;">{{ l }}</span>
+          <div class="bar-labels">
+            <span v-for="(l, i) in buckets.labels" :key="i">{{ l }}</span>
           </div>
         </section>
       </div>
