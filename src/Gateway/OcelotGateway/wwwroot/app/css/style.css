@@ -1,4 +1,4 @@
-/* Style toi thieu cho khung; Tuong chuyen style.css cua giao dien cu sang day. */
+/* Style tối thiểu cho khung; Tường chuyển style.css của giao diện cũ sang đây. */
 :root { font-family: system-ui, "Segoe UI", Arial, sans-serif; color: #1f2937; background: #f6f7f9; }
 body { margin: 0; }
 a { color: #4338ca; text-decoration: none; }
