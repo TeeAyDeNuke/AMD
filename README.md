@@ -2,7 +2,7 @@
 
 > **Live demo:** https://amd201.henrymdb.qzz.io/  ·  Health check: https://amd201.henrymdb.qzz.io/health
 >
-> **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → server cập nhật bản mới → job `verify-deploy` (khi đặt biến `LIVE_URL`) kiểm tra `/health` trả đúng commit SHA vừa push.
+> **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → server kéo image mới về chạy tại link public.
 
 Hệ thống tạo bình chọn nhanh (Poll) & khảo sát (Survey) theo kiến trúc **Microservices** sử dụng **ASP.NET Core 8 Web API**, **Ocelot API Gateway** (kèm Rate Limiting & Caching), và **SQLite** (Database-per-Service).
 
@@ -131,8 +131,6 @@ cp .env.example .env          # đặt JWT_SECRET (>= 32 ký tự) – bắt bu�
 docker compose -f docker-compose.hub.yml pull
 docker compose -f docker-compose.hub.yml up -d
 ```
-
-Bật kiểm tra deploy trong CI: GitHub → Settings → Secrets and variables → Actions → tab **Variables** → thêm `LIVE_URL` = `https://amd201.henrymdb.qzz.io`.
 
 ## 5. Frontend Vue 3 (`src/Gateway/OcelotGateway/wwwroot`)
 
