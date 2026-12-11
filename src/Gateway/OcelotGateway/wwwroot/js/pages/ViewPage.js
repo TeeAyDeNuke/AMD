@@ -70,7 +70,7 @@ export default {
         let clockTimer = null;
         let refreshTimer = null;
 
-        const shareUrl = computed(() => `${window.location.origin}/app/s/${props.id}`);
+        const shareUrl = computed(() => `${window.location.origin}/s/${props.id}`);
         const expires = computed(() => parseDate(survey.value?.expiresAt));
         const isClosed = computed(() => {
             if (!survey.value) return false;

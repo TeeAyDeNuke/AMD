@@ -1,4 +1,4 @@
-# Build Ocelot Gateway (.NET 8). Frontend Vue nằm sẵn trong wwwroot/app (không cần bước build Node).
+# Build Ocelot Gateway (.NET 8). Frontend Vue 3 nằm sẵn trong wwwroot (không cần bước build Node).
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 COPY src/Gateway/OcelotGateway/OcelotGateway.csproj src/Gateway/OcelotGateway/

@@ -23,7 +23,7 @@ amd201-nhom1-poll-survey/
 ├── src/
 │   ├── Gateway/
 │   │   └── OcelotGateway/          # Long — Ocelot, rate limit, cache, JWT, QoS (port 9999)
-│   │       └── wwwroot/            # Tường — Frontend (HTML/JS/CSS)
+│   │       └── wwwroot/            # Frontend Vue 3 (cả nhóm, xem docs/FRONTEND.md)
 │   └── Services/
 │       ├── PollService/            # Bách — khảo sát (port 1234, poll.db)
 │       ├── VoteService/            # Đạt — bình chọn & kết quả (port 5678, vote.db)
