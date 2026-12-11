@@ -1,6 +1,6 @@
 import { isLoggedIn, isCreator } from "./auth.js";
+import { openAuthModal, showToast } from "./ui.js";
 import HomePage from "./pages/HomePage.js";           // Tường
-import LoginPage from "./pages/LoginPage.js";         // Tường
 import EditorPage from "./pages/EditorPage.js";       // Đạt
 import DashboardPage from "./pages/DashboardPage.js"; // Đạt
 import ViewPage from "./pages/ViewPage.js";           // Bách
@@ -12,7 +12,8 @@ const routes = [
   { path: "/", name: "home", component: HomePage,
     // Link/QR cũ dạng /?poll=12 vẫn mở đúng khảo sát
     beforeEnter: (to) => (/^\d+$/.test(to.query.poll || "") ? { name: "view", params: { id: to.query.poll } } : true) },
-  { path: "/login", name: "login", component: LoginPage },
+  // Đăng nhập là popup (components/AuthModal.js). Link cũ /login?next=... vẫn dùng được: mở popup ở trang chủ.
+  { path: "/login", name: "login", redirect: (to) => { openAuthModal("login", typeof to.query.next === "string" && to.query.next.startsWith("/") ? to.query.next : null); return { name: "home", query: {} }; } },
   { path: "/new", name: "new", component: EditorPage, meta: { creator: true } },
   { path: "/edit/:id(\\d+)", name: "edit", component: EditorPage, meta: { creator: true }, props: true },
   { path: "/dashboard", name: "dashboard", component: DashboardPage, meta: { auth: true } },
@@ -25,9 +26,17 @@ const routes = [
 
 const router = VueRouter.createRouter({ history: VueRouter.createWebHistory("/"), routes });
 
-router.beforeEach((to) => {
-  if ((to.meta.auth || to.meta.creator) && !isLoggedIn.value) return { name: "login", query: { next: to.fullPath } };
-  if (to.meta.creator && !isCreator.value) return { name: "home" };
+router.beforeEach((to, from) => {
+  // Trang cần đăng nhập: mở popup, đăng nhập xong mới chuyển tới trang đó (giống bản gốc).
+  if ((to.meta.auth || to.meta.creator) && !isLoggedIn.value) {
+    showToast("Vui lòng đăng nhập để tiếp tục!", true);
+    openAuthModal("login", to.fullPath);
+    return from.matched.length ? false : { name: "home" }; // mở thẳng URL thì đứng ở trang chủ
+  }
+  if (to.meta.creator && !isCreator.value) {
+    showToast("Tài khoản Voter chỉ được bình chọn, không tạo khảo sát.", true);
+    return from.matched.length ? false : { name: "home" };
+  }
 });
 
 export default router;

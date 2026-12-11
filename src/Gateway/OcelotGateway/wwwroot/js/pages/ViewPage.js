@@ -1,6 +1,7 @@
 // View page /s/:id – xem khảo sát, bình chọn, kết quả + biểu đồ (Bách). Lấy logic từ app.js + charts.js cũ.
 import { api } from "../api.js";
 import { auth, isLoggedIn } from "../auth.js";
+import { showToast, openAuthModal } from "../ui.js";
 import ResultsChart, { parseDate, chartColor } from "../components/ResultsChart.js";
 
 const { ref, computed, watch, onMounted, onUnmounted, nextTick } = Vue;
@@ -48,7 +49,6 @@ export default {
     props: { id: { type: String, default: null } },
     setup(props) {
         const router = VueRouter.useRouter();
-        const route = VueRouter.useRoute();
 
         const survey = ref(null);
         const results = ref(null);
@@ -138,7 +138,9 @@ export default {
         async function submitVote() {
             message.value = null;
             if (!isLoggedIn.value) {
-                router.push({ name: "login", query: { next: route.fullPath } });
+                // Như bản gốc: báo đỏ ở góc + mở popup, vẫn giữ nguyên các đáp án đã tick
+                showToast("Vui lòng đăng nhập để bình chọn!", true);
+                openAuthModal("login");
                 return;
             }
             const optionIds = survey.value.allowMultipleChoice
@@ -165,7 +167,8 @@ export default {
                     message.value = { type: "info", text: "Bạn đã bình chọn khảo sát này rồi. Đây là kết quả hiện tại." };
                     await showResults();
                 } else if (err.status === 401) {
-                    router.push({ name: "login", query: { next: route.fullPath } });
+                    showToast("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại!", true);
+                    openAuthModal("login");
                 } else {
                     // 400 (đã đóng / hết hạn / sai đáp án), 503 (PollService lỗi), 429 (thao tác quá nhanh)...
                     message.value = { type: "error", text: err.message };
@@ -223,7 +226,7 @@ export default {
         return {
             survey, results, loading, loadError, mode, selectedOne, selectedMany, voterName, submitting, message,
             autoRefresh, showQr, qrCanvas, qrError, shareUrl, isClosed, countdown, isOwner, options, hasVoted,
-            rows, chartItems, myIndexes, winner, isLoggedIn, chartColor,
+            rows, chartItems, myIndexes, winner, isLoggedIn, chartColor, openAuthModal,
             submitVote, showResults, loadResults, toggleAutoRefresh, copyLink, toggleQr
         };
     },
@@ -288,7 +291,7 @@ export default {
           </label>
         </div>
 
-        <p v-if="!isLoggedIn" class="muted">Bạn cần <RouterLink :to="{ name: 'login', query: { next: '/s/' + survey.id } }">đăng nhập</RouterLink> để bình chọn.</p>
+        <p v-if="!isLoggedIn" class="muted">Bạn cần <a href="#" @click.prevent="openAuthModal('login')" style="text-decoration:underline;">đăng nhập</a> để bình chọn.</p>
         <div class="field voter-row" style="display:flex;gap:8px;flex-wrap:wrap;">
           <input v-model="voterName" type="text" maxlength="100" placeholder="Tên hiển thị (tùy chọn)"
                  style="flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--border, #d1d5db);border-radius:8px;" />

@@ -61,6 +61,10 @@ app.MapWhen(ctx => ctx.Request.Path.StartsWithSegments("/gateway"), branch =>
     branch.UseOcelot().Wait();
 });
 
+// Routing dat SAU nhanh /gateway: neu de mac dinh (routing chay dau pipeline), fallback ben duoi se khop ca
+// /gateway/... va Ocelot tra 500 cho moi request. Dat o day thi request /gateway khong di qua routing.
+app.UseRouting();
+
 // Frontend Vue 3 (SPA, khong build) nam o wwwroot: moi duong dan khong phai file tinh, khong phai /gateway hay /health
 // se tra ve index.html de Vue Router xu ly (vd. tai lai trang /s/12).
 app.MapFallbackToFile("index.html");
