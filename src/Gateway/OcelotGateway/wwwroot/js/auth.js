@@ -14,6 +14,15 @@ function load() {
 export const auth = reactive({ user: load() });
 export const isLoggedIn = computed(() => !!auth.user);
 export const isCreator = computed(() => ["Creator", "Admin"].includes(auth.user?.role));
+export const isAdmin = computed(() => auth.user?.role === "Admin");
+
+/** Giống canModifySurvey() bản gốc và CanModify() của PollService: Admin, chủ survey, hoặc survey không có chủ. */
+export function canModify(survey) {
+  if (!auth.user || !survey) return false;
+  if (isAdmin.value) return true;
+  if (!survey.createdBy) return true;
+  return String(survey.createdBy) === String(auth.user.userId);
+}
 
 /** Lưu kết quả từ /gateway/auth/login hoặc /register: { token, expiresAt, userId, username, role } */
 export function setAuth(res) {
