@@ -222,6 +222,14 @@ export default {
         });
         // Hết hạn trong lúc đang mở trang => chuyển sang xem kết quả
         watch(isClosed, (closed) => { if (closed && mode.value === "vote") showResults(); });
+        // Đổi tài khoản ngay trên trang (đăng xuất / đăng nhập bằng popup): đọc lại trạng thái "đã vote" của
+        // đúng người đang đăng nhập, để người khác vẫn bình chọn được. Server vẫn chặn 1 tài khoản vote 2 lần (409).
+        watch(() => auth.user?.userId, () => {
+            if (!survey.value) return;
+            hasVoted.value = readStore(votedKey(props.id)) === "1";
+            if (!hasVoted.value && !isClosed.value) { mode.value = "vote"; message.value = null; }
+            else if (hasVoted.value) showResults();
+        });
 
         return {
             survey, results, loading, loadError, mode, selectedOne, selectedMany, voterName, submitting, message,
