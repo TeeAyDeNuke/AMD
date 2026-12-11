@@ -1,7 +1,6 @@
 # AMD201 — Nhóm 1: Poll & Survey Builder (Microservices)
 
 > **Live demo:** https://amd201.henrymdb.qzz.io/  ·  Health check: https://amd201.henrymdb.qzz.io/health
-> Frontend Vue 3 (đang chuyển đổi): https://amd201.henrymdb.qzz.io/app/
 >
 > **CI/CD:** push/merge vào `main` → GitHub Actions build + unit test → push 4 image lên Docker Hub (`teeay/amd201-*`) → server cập nhật bản mới → job `verify-deploy` (khi đặt biến `LIVE_URL`) kiểm tra `/health` trả đúng commit SHA vừa push.
 
@@ -42,7 +41,7 @@ amd201-nhom1-poll-survey/
 ├── src/
 │   ├── Gateway/
 │   │   └── OcelotGateway/          # Long — Ocelot, rate limit, cache, JWT, QoS (port 9999)
-│   │       └── wwwroot/            # Tường — Frontend (HTML/JS/CSS)
+│   │       └── wwwroot/            # Frontend Vue 3 (index.html, js/, css/, vendor/)
 │   └── Services/
 │       ├── PollService/            # Bách — khảo sát (port 1234, poll.db)
 │       ├── VoteService/            # Đạt — bình chọn & kết quả (port 5678, vote.db)
@@ -135,6 +134,6 @@ docker compose -f docker-compose.hub.yml up -d
 
 Bật kiểm tra deploy trong CI: GitHub → Settings → Secrets and variables → Actions → tab **Variables** → thêm `LIVE_URL` = `https://amd201.henrymdb.qzz.io`.
 
-## 5. Frontend Vue 3 (`src/Gateway/OcelotGateway/wwwroot/app`)
+## 5. Frontend Vue 3 (`src/Gateway/OcelotGateway/wwwroot`)
 
-Vue 3 + Vue Router nạp trực tiếp trong trình duyệt (thư mục `vendor/`), **không dùng Vite, không cần npm/Node, không có bước build**: sửa file `.js` rồi tải lại trang. Chạy Gateway (Visual Studio hoặc `docker compose up`) rồi mở `http://localhost:9999/app/`. Chia việc: xem `docs/FRONTEND.md`.
+Frontend duy nhất của hệ thống, được Gateway phục vụ ở `/`. Vue 3 + Vue Router nạp trực tiếp trong trình duyệt (thư mục `vendor/`), **không dùng Vite, không cần npm/Node, không có bước build**: sửa file `.js` rồi tải lại trang. Chạy Gateway (Visual Studio hoặc `docker compose up`) rồi mở `http://localhost:9999/`. Chi tiết: `docs/FRONTEND.md`.

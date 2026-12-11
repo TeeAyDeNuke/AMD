@@ -1,54 +1,45 @@
 # Frontend Vue 3 — Poll & Survey Builder
 
-Đề yêu cầu frontend bằng **Vue hoặc React** gồm **editor**, **view page** và **dashboard danh sách của chính người dùng**.
-Nhóm dùng **Vue 3 không qua Vite**: `vue.global.prod.js` và `vue-router.global.prod.js` nằm trong `wwwroot/app/vendor/`,
-mỗi trang là một file JavaScript (ES module) có `template`. Không cần npm, Node hay bước build.
+Frontend duy nhất của hệ thống nằm trong `src/Gateway/OcelotGateway/wwwroot/` và được Ocelot Gateway phục vụ ở `/`.
+Nhóm dùng **Vue 3 + Vue Router không qua Vite**: hai file trong `vendor/` được nạp trực tiếp, mỗi trang là một
+ES module có `template`. Không cần npm, Node hay bước build.
 
 ## Chạy thử
 
 1. Chạy Gateway + 3 service (Visual Studio "Multiple startup projects" hoặc `docker compose up --build`).
-2. Mở `http://localhost:9999/app/` — giao diện cũ vẫn ở `http://localhost:9999/`.
-3. Sửa file trong `src/Gateway/OcelotGateway/wwwroot/app/js/...` rồi **Ctrl+F5** để thấy thay đổi.
+2. Mở `http://localhost:9999/`.
+3. Sửa file trong `wwwroot/js/...` rồi **Ctrl+F5**.
 
 ## Cấu trúc
 
 ```
-wwwroot/app/
-├── index.html          nạp Vue, Vue Router và js/main.js
-├── css/style.css
-├── vendor/             vue.global.prod.js, vue-router.global.prod.js (không sửa)
+wwwroot/
+├── index.html              nạp Vue, Vue Router và js/main.js
+├── css/style.css           style chung + dark mode
+├── vendor/                 vue.global.prod.js, vue-router.global.prod.js (không sửa)
 └── js/
-    ├── main.js, App.js, router.js
-    ├── api.js          mọi lời gọi /gateway/... (tự gắn JWT)
-    ├── auth.js         trạng thái đăng nhập (key localStorage "amd201_auth")
-    └── pages/          mỗi trang một file
+    ├── main.js             tạo app Vue
+    ├── App.js              layout: header, theme sáng/tối, footer
+    ├── router.js           danh sách route + chặn trang cần đăng nhập
+    ├── api.js              mọi lời gọi /gateway/... (tự gắn JWT)
+    ├── auth.js             trạng thái đăng nhập (localStorage "amd201_auth")
+    ├── components/
+    │   └── ResultsChart.js biểu đồ tròn/cột dùng chung
+    └── pages/
+        ├── HomePage.js       /                danh sách khảo sát            (Tường)
+        ├── LoginPage.js      /login           đăng nhập / đăng ký           (Tường)
+        ├── EditorPage.js     /new, /edit/:id  editor tạo / sửa              (Đạt)
+        ├── DashboardPage.js  /dashboard       khảo sát của tôi              (Đạt)
+        ├── ViewPage.js       /s/:id           xem, bình chọn, kết quả       (Bách)
+        ├── StatsPage.js      /stats/:id       thống kê, người bình chọn     (Bách)
+        └── NotFoundPage.js   còn lại          404
 ```
 
-Mẫu một trang:
+Link cũ dạng `/?poll=12` hoặc `/index.html?poll=12` (đã in trong QR) tự chuyển sang `/s/12`.
+Gateway trả `index.html` cho mọi đường dẫn không phải file tĩnh, `/gateway/...` hay `/health`, nên tải lại trang nào cũng được.
 
-```js
-import { api } from "../api.js";
-const { ref, onMounted } = Vue;
+## Quy tắc
 
-export default {
-  props: { id: String },
-  setup(props) {
-    const survey = ref(null);
-    onMounted(async () => { survey.value = await api.getSurvey(props.id); });
-    return { survey };
-  },
-  template: `<h2 v-if="survey">{{ survey.title }}</h2>`
-};
-```
-
-## Chia việc — mỗi người chỉ sửa file của mình
-
-| Người | File | Việc | Lấy logic từ |
-|---|---|---|---|
-| **Tường** | `js/App.js`, `css/style.css`, `pages/HomePage.js`, `pages/LoginPage.js` | Header, theme sáng/tối, danh sách + lọc/tìm, đăng nhập/đăng ký (`api.login`, `api.register`, `setAuth`) | `app.js`, `style.css` |
-| **Đạt** | `pages/EditorPage.js`, `pages/DashboardPage.js` + PollService `GET /api/surveys/mine` | **Editor** tạo/sửa, **Dashboard** của tôi (`api.mySurveys`, đóng/xóa) | `app.js` (form tạo), `dashboard.js` |
-| **Bách** | `pages/ViewPage.js`, `pages/StatsPage.js` | **View page**: xem, bình chọn, kết quả + biểu đồ; thống kê + người vote | `app.js`, `charts.js`, `voters.js` |
-| **Long** | `js/api.js`, `js/auth.js`, `js/router.js`, `index.html` | Khung, review, merge, chuyển Vue ra `/` khi xong | — |
-
-Cần sửa file dùng chung (`api.js`, `router.js`)? Nhắn Long để tránh conflict.
-Branch: `feat/fe-<tên-trang>` → Pull Request vào `main` → CI phải xanh.
+- Gọi API chỉ qua `api.js`; cần endpoint mới thì thêm hàm vào `api.js` (báo Long).
+- Mỗi người sửa file trang của mình; file dùng chung (`api.js`, `router.js`, `App.js`) sửa qua Pull Request riêng.
+- Branch `feat/fe-...` → Pull Request vào `main` → CI phải xanh.
