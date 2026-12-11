@@ -30,19 +30,6 @@ jobs:
       - name: Run unit tests
         run: dotnet test PollSurvey.sln --configuration Release --no-build --verbosity normal
 
-      - name: Setup Node 20 (frontend Vue)
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: src/Frontend/package-lock.json
-
-      - name: Build frontend (Vue)
-        working-directory: src/Frontend
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
-
   # Giai đoạn 2 (CD): Chỉ build & push Docker Hub khi push/merge vào main VÀ bước test đã PASS
   build-and-push:
     name: Build & Push ${{ matrix.name }}
