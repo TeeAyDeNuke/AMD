@@ -19,7 +19,11 @@ export async function request(path, { method = "GET", body } = {}) {
 
   if (res.status === 401 && auth.user) logout(); // token hết hạn
   if (!res.ok) {
-    const msg = (data && data.message) || (res.status === 429 ? "Bạn thao tác quá nhanh, thử lại sau vài giây." : `Lỗi ${res.status}`);
+    const fallback =
+      res.status === 429 ? "Bạn thao tác quá nhanh, thử lại sau vài giây." :
+      res.status >= 500 ? "Máy chủ đang gặp sự cố hoặc dịch vụ chưa chạy. Vui lòng thử lại sau." :
+      `Lỗi ${res.status}`;
+    const msg = (data && data.message) || fallback;
     throw new ApiError(res.status, msg, data);
   }
   return data;
