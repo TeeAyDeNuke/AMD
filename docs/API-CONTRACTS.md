@@ -8,6 +8,7 @@ Mọi thay đổi file này phải qua Long, vì nó ảnh hưởng nhiều serv
 |---|---|---|---|---|
 | GET | `/gateway/surveys` | PollService `/api/surveys` | Không | Có sẵn |
 | GET | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Không | Có sẵn |
+| GET | `/gateway/surveys/mine` | PollService `/api/surveys/mine` (lọc theo `X-User-Id`) | Có | Gateway xong (Long) · endpoint TODO (Đạt) |
 | POST | `/gateway/surveys` | PollService `/api/surveys` | Có | Có sẵn (chưa bắt JWT) |
 | PUT | `/gateway/surveys/{id}` | PollService `/api/surveys/{id}` | Có | TODO (Bách) |
 | POST | `/gateway/surveys/{id}/close` | PollService `/api/surveys/{id}/close` | Có | TODO (Bách) |
