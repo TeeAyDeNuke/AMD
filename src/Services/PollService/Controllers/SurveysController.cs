@@ -30,6 +30,22 @@ public class SurveysController : ControllerBase
         return Ok(surveys);
     }
 
+    [HttpGet("mine")]
+    public async Task<ActionResult<IEnumerable<Survey>>> GetMine()
+    {
+        var userId = GetUserId();
+        if (string.IsNullOrWhiteSpace(userId))
+            return Unauthorized(new { message = "Thiếu thông tin người dùng (X-User-Id)." });
+
+        var surveys = await _db.Surveys
+            .Include(s => s.Options)
+            .Where(s => s.CreatedBy == userId)
+            .OrderByDescending(s => s.CreatedAt)
+            .ToListAsync();
+
+        return Ok(surveys);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Survey>> GetById(int id)
     {

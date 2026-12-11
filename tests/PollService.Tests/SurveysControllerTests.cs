@@ -218,4 +218,54 @@ public class SurveysControllerTests
         Assert.IsType<NoContentResult>(deleteResult);
         Assert.Equal(0, await db.Surveys.CountAsync());
     }
+
+    [Fact]
+    public async Task GetMine_WithoutUserHeader_ReturnsUnauthorized()
+    {
+        await using var db = CreateDbContext();
+        var controller = CreateController(db);
+
+        var actionResult = await controller.GetMine();
+
+        Assert.IsType<UnauthorizedObjectResult>(actionResult.Result);
+    }
+
+    [Fact]
+    public async Task GetMine_WithUserHeader_ReturnsOnlyOwnSurveys()
+    {
+        await using var db = CreateDbContext();
+        db.Surveys.AddRange(
+            new Survey
+            {
+                Title = "Khảo sát 1 của user-1",
+                CreatedBy = "user-1",
+                CreatedAt = DateTime.UtcNow.AddMinutes(-10),
+                Options = new List<Option> { new() { OptionText = "A" }, new() { OptionText = "B" } }
+            },
+            new Survey
+            {
+                Title = "Khảo sát của user-2",
+                CreatedBy = "user-2",
+                CreatedAt = DateTime.UtcNow.AddMinutes(-5),
+                Options = new List<Option> { new() { OptionText = "C" }, new() { OptionText = "D" } }
+            },
+            new Survey
+            {
+                Title = "Khảo sát 2 của user-1",
+                CreatedBy = "user-1",
+                CreatedAt = DateTime.UtcNow,
+                Options = new List<Option> { new() { OptionText = "E" }, new() { OptionText = "F" } }
+            }
+        );
+        await db.SaveChangesAsync();
+
+        var controller = CreateController(db, userId: "user-1");
+        var actionResult = await controller.GetMine();
+
+        var ok = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var surveys = Assert.IsAssignableFrom<IEnumerable<Survey>>(ok.Value).ToList();
+        Assert.Equal(2, surveys.Count);
+        Assert.All(surveys, s => Assert.Equal("user-1", s.CreatedBy));
+        Assert.Equal("Khảo sát 2 của user-1", surveys[0].Title);
+    }
 }
