@@ -127,7 +127,7 @@ export default {
     <section>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
         <div>
-          <h2 style="margin:0;">{{ isAdmin ? 'Dashboard — Tất cả khảo sát (Admin)' : 'Dashboard — Khảo sát của tôi' }}</h2>
+          <h2 style="margin:0;">{{ isAdmin ? 'Dashboard — Tất cả khảo sát (Admin)' : 'Dashboard — Khảo sát của ban va toi' }}</h2>
           <p class="muted" style="margin:4px 0 0;font-size:14px;">{{ isAdmin ? 'Admin xem, đóng và xóa được mọi khảo sát trong hệ thống.' : 'Quản lý các khảo sát bạn đã tạo, theo dõi lượt bình chọn và đóng/xóa.' }}</p>
         </div>
         <div style="display:flex;gap:8px;">
